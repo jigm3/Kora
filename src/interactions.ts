@@ -25,4 +25,6 @@ export interface PlaceCtx {
   /** Mark something found on the mala; true the first time. */
   discover(key: string): boolean;
   sound: Sound;
+  /** Walk in through a door; come back out at `back`, facing `facing`. */
+  enter(room: 'temple' | 'medicine' | 'library', back: THREE.Vector3, facing: number): void;
 }

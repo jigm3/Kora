@@ -52,10 +52,12 @@ export class PostFX {
   enabled = true;
   private composer: EffectComposer;
   private ao: N8AOPostPass;
+  private pass: RenderPass;
 
   constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.PerspectiveCamera) {
     this.composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 4 });
-    this.composer.addPass(new RenderPass(scene, camera));
+    this.pass = new RenderPass(scene, camera);
+    this.composer.addPass(this.pass);
 
     this.ao = new N8AOPostPass(scene, camera, innerWidth, innerHeight);
     Object.assign(this.ao.configuration, {
@@ -78,6 +80,13 @@ export class PostFX {
     const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
     const vignette = new VignetteEffect({ offset: 0.32, darkness: 0.5 });
     this.composer.addPass(new EffectPass(camera, bloom, new GradeEffect(), tone, vignette));
+  }
+
+  /** Render a different scene (an interior) with the same effects. */
+  setScene(scene: THREE.Scene) {
+    this.scene = scene;
+    this.pass.mainScene = scene;
+    (this.ao as unknown as { scene: THREE.Scene }).scene = scene;
   }
 
   setSize(w: number, h: number) {

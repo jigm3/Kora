@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import '@fontsource/noto-serif-tibetan/600.css';
 import './style.css';
-import { BIO, MANTRA_TIBETAN, PROJECTS, SACRED, type Panel } from './content';
+import { BIO, INDOOR_KEYS, MANTRA_TIBETAN, PROJECTS, SACRED, type Panel } from './content';
+import { Interiors } from './interior';
 import type { Target } from './interactions';
 import { Mala } from './mala';
 import { buildPlaces } from './world/places';
@@ -143,7 +144,8 @@ async function boot() {
     fx.enabled = high;
     // Post-processing does ACES itself; without it the renderer tone-maps directly.
     renderer.toneMapping = high ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
-    scene.traverse((o) => {
+    const scenes = interiors?.active ? [scene, interiors.active.scene] : [scene];
+    for (const sc of scenes) sc.traverse((o) => {
       const mat = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
       if (mat) (Array.isArray(mat) ? mat : [mat]).forEach((m) => (m.needsUpdate = true));
     });
@@ -159,6 +161,8 @@ async function boot() {
     camera.updateProjectionMatrix();
   }
   addEventListener('resize', resize);
+  // eslint-disable-next-line prefer-const
+  let interiors: Interiors | undefined;
   applyQuality();
   applyMotion();
 
@@ -328,7 +332,25 @@ async function boot() {
   const discovered = mala.found;
 
   // ---------- Interactables ----------
-  const places = buildPlaces(scene, physics, yards, wheels, { openPanel, toast, discover, sound });
+  const enterRoom = (room: 'temple' | 'medicine' | 'library', back: THREE.Vector3, facing: number) => void interiors!.enter(room, back, facing);
+  const summary = () =>
+    `Your mala: ${mala.beadsFilled} of 108 beads (${mala.found.size} things found). ` +
+    (mala.beadsFilled >= 108 ? 'Every bead is full.' : 'There is more to find outside, whenever you come back.');
+  const places = buildPlaces(scene, physics, yards, wheels, { openPanel, toast, discover, sound, enter: enterRoom });
+  interiors = new Interiors({
+    renderer,
+    camera,
+    fx,
+    outdoors: scene,
+    physics,
+    player,
+    follow,
+    sound,
+    fade: $('fade'),
+    ctx: { openPanel, toast, discover, sound, enter: enterRoom, summary },
+    busy: (on) => (on ? pauseInput() : (input.enabled = true)),
+  });
+  const rooms = interiors;
   /** The visitor turned a wheel (as opposed to a passing monk). */
   function spun(w: PrayerWheel) {
     discover('wheel');
@@ -357,7 +379,7 @@ async function boot() {
       act: () => (discover('mani'), openPanel(SACRED.maniStone)),
     });
   }
-  mala.register(...places.keys, 'wheel', 'mani', ...PROJECTS.map((_, i) => 'lamp' + i));
+  mala.register(...places.keys, 'wheel', 'mani', ...PROJECTS.map((_, i) => 'lamp' + i), ...INDOOR_KEYS);
   let litCount = 0;
   hall.lamps.forEach((lamp, i) => {
     const pos = lamp.group.getWorldPosition(new THREE.Vector3());
@@ -401,7 +423,7 @@ async function boot() {
     const fwd = new THREE.Vector3(Math.sin(player.facing), 0, Math.cos(player.facing));
     let best: Target | null = null;
     let bestScore = Infinity;
-    for (const t of targets) {
+    for (const t of rooms.inside ? rooms.targets : targets) {
       const d = new THREE.Vector3(t.pos.x - p.x, 0, t.pos.z - p.z);
       const dist = d.length();
       if (dist > t.range || Math.abs(t.pos.y - p.y) > 1.6) continue;
@@ -530,7 +552,8 @@ async function boot() {
 
     player.update(dt, input, follow.yaw, settings.reducedMotion);
     const pp = player.position;
-    residents.update(dt, camera, pp, wheels, settings.reducedMotion);
+    const inside = rooms.inside;
+    if (!inside) residents.update(dt, camera, pp, wheels, settings.reducedMotion);
     physics.world.step();
     player.syncFigure();
 
@@ -561,17 +584,24 @@ async function boot() {
       }
     }
     sound.update(dt, camera, wheelSounds);
-    flags.setWind(sound.gust);
-    for (const l of hall.lamps) l.update(now, settings.reducedMotion);
-    hall.incense.update(settings.reducedMotion ? dt * 0.4 : dt);
-    flags.update(now);
-    clouds.update(dt);
-    motes.update(dt, now, pp, settings.reducedMotion);
-    koraHint(dt);
+    if (inside) rooms.update(dt, now, settings.reducedMotion);
+    else {
+      flags.setWind(sound.gust);
+      for (const l of hall.lamps) l.update(now, settings.reducedMotion);
+      hall.incense.update(settings.reducedMotion ? dt * 0.4 : dt);
+      flags.update(now);
+      clouds.update(dt);
+      motes.update(dt, now, pp, settings.reducedMotion);
+      koraHint(dt);
+      // Fetch a hall's code while the visitor walks up to its door.
+      if (pp.x > 0 && pp.x < 30 && Math.abs(pp.z) < 12) rooms.preload('temple');
+      else if (pp.z < -45 && Math.abs(pp.x) < 14) rooms.preload('medicine');
+      else if (pp.x < -45 && Math.abs(pp.z) < 14) rooms.preload('library');
 
-    // Keep the shadow camera centered on the player.
-    sun.target.position.copy(pp);
-    sun.position.copy(pp).addScaledVector(SUN_DIR, 80);
+      // Keep the shadow camera centered on the player.
+      sun.target.position.copy(pp);
+      sun.position.copy(pp).addScaledVector(SUN_DIR, 80);
+    }
 
     follow.update(dt, player.position, player.facing, player.speed);
     fx.render(dt);
@@ -592,7 +622,7 @@ async function boot() {
   });
 
   // Debug hooks for automated checks.
-  (window as unknown as { kora: unknown }).kora = { player, wheels, hall, monks, residents, sound, follow, input, discovered, mala, places };
+  (window as unknown as { kora: unknown }).kora = { player, wheels, hall, monks, residents, sound, follow, input, discovered, mala, places, interiors: rooms };
 }
 
 boot().catch((err) => {

@@ -18,6 +18,7 @@ export type Surface = 'dirt' | 'grass' | 'stone' | 'wood';
 
 /** What's underfoot at a point in the monastery. */
 export function surfaceAt(p: THREE.Vector3): Surface {
+  if (p.z > 500) return p.x < -100 ? 'wood' : 'stone'; // inside a hall (the library has wooden floors)
   const r = Math.hypot(p.x, p.z);
   if (p.y > 0.08) return 'stone'; // platforms, plinths and steps
   if (Math.abs(r - KORA_RADIUS) < KORA_WIDTH / 2 + 0.2) return 'dirt';
@@ -35,6 +36,12 @@ export class Sound {
   private master!: GainNode;
   private outdoor!: GainNode;
   private outdoorFilter!: BiquadFilterNode;
+  /** Indoors: sounds made inside a hall, dry plus a stone-hall reverb. */
+  private indoor!: GainNode;
+  private inside = false;
+  /** Where the chant (and the occasional bowl) comes from: the temple, or the hall you're in. */
+  private chantAt = TEMPLE.clone();
+  private chantPan?: PannerNode;
   private noise!: AudioBuffer;
   private windGain: GainNode[] = [];
   private windBand: BiquadFilterNode[] = [];
@@ -72,6 +79,13 @@ export class Sound {
     this.outdoorFilter.frequency.value = 18000;
     this.outdoor = ctx.createGain();
     this.outdoor.connect(this.outdoorFilter).connect(this.master);
+    this.indoor = ctx.createGain();
+    this.indoor.connect(this.master);
+    const verb = ctx.createConvolver();
+    verb.buffer = this.hallImpulse(2.8);
+    const wet = ctx.createGain();
+    wet.gain.value = 0.45;
+    this.indoor.connect(verb).connect(wet).connect(this.master);
 
     const len = ctx.sampleRate * 2;
     this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -103,9 +117,34 @@ export class Sound {
     if (this.ctx) this.master.gain.setTargetAtTime(this.level(), this.ctx.currentTime, 0.05);
   }
 
-  /** Muffle the outside world (inside a building). */
-  setIndoors(inside: boolean) {
-    if (this.ctx) this.outdoorFilter.frequency.setTargetAtTime(inside ? 700 : 18000, this.ctx.currentTime, 0.25);
+  /**
+   * Go inside a hall (or back out): the outside world is muffled, new sounds ring in the hall,
+   * and the chant moves to `chant` (the assembly), or back to the temple outside.
+   */
+  setIndoors(inside: boolean, chant?: THREE.Vector3) {
+    this.inside = inside;
+    this.chantAt.copy(inside && chant ? chant : TEMPLE);
+    if (!this.ctx) return;
+    this.outdoorFilter.frequency.setTargetAtTime(inside ? 700 : 18000, this.ctx.currentTime, 0.25);
+    if (this.chantPan) {
+      setPos(this.chantPan, this.chantAt);
+      this.chantPan.disconnect();
+      // A hall without a chant still hears the temple's, muffled, from outside.
+      this.chantPan.connect(inside && chant ? this.indoor : this.outdoor);
+      this.chantPan.refDistance = inside && chant ? 6 : 9;
+    }
+  }
+
+  /** A decaying noise burst: the reverb of a big stone hall. */
+  private hallImpulse(seconds: number) {
+    const ctx = this.ctx!;
+    const n = Math.floor(ctx.sampleRate * seconds);
+    const buf = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = buf.getChannelData(c);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3) * (i < ctx.sampleRate * 0.012 ? i / (ctx.sampleRate * 0.012) : 1);
+    }
+    return buf;
   }
 
   // ------------------------------------------------------------------ building blocks
@@ -129,7 +168,7 @@ export class Sound {
     pan.rolloffFactor = rolloff;
     pan.maxDistance = 400;
     setPos(pan, p);
-    pan.connect(this.outdoor);
+    pan.connect(this.inside ? this.indoor : this.outdoor);
     return pan;
   }
 
@@ -171,7 +210,7 @@ export class Sound {
     g.gain.setValueAtTime(0, t0);
     g.gain.linearRampToValueAtTime(gain, t0 + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + decay);
-    s.connect(f).connect(g).connect(p ? this.at(p, 2) : this.outdoor);
+    s.connect(f).connect(g).connect(p ? this.at(p, 2) : this.inside ? this.indoor : this.outdoor);
     s.start(t0, Math.random() * 1.5);
     s.stop(t0 + attack + decay + 0.05);
     return f;
@@ -222,7 +261,7 @@ export class Sound {
     const ctx = this.ctx!;
     const gain = ctx.createGain();
     gain.gain.value = 0;
-    const pan = this.at(TEMPLE, 9, 1.1);
+    const pan = (this.chantPan = this.at(this.chantAt, 9, 1.1));
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
     lp.frequency.value = 2400;
@@ -271,7 +310,7 @@ export class Sound {
       s.loop = true;
       const g = ctx.createGain();
       g.gain.value = 0.9;
-      s.connect(g).connect(this.at(TEMPLE, 9, 1.1));
+      s.connect(g).connect((this.chantPan = this.at(this.chantAt, 9, 1.1)));
       s.start();
     } catch {
       this.buildChant();
@@ -358,7 +397,8 @@ export class Sound {
 
     // Now and then: a singing bowl from the temple, a deep bell from far off.
     if (t >= this.nextBowl) {
-      this.bowl(TEMPLE.clone().add(new THREE.Vector3(6, -3, (Math.random() - 0.5) * 8)), 0.5);
+      const o = this.inside ? new THREE.Vector3((Math.random() - 0.5) * 10, 0, (Math.random() - 0.5) * 10) : new THREE.Vector3(6, -3, (Math.random() - 0.5) * 8);
+      this.bowl(this.chantAt.clone().add(o), 0.5);
       this.nextBowl = t + 30 + Math.random() * 40;
     }
     if (t >= this.nextBell) {

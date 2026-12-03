@@ -500,3 +500,26 @@ fieldset label.range input {
 @media (prefers-reduced-motion: reduce) {
   .mala.pulse { animation: none; }
 }
+
+/* Walking through a door: a short fade to black and back. */
+.fade {
+  position: fixed;
+  inset: 0;
+  background: #0d0a12;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+  z-index: 5;
+}
+.fade.dark {
+  opacity: 1;
+  pointer-events: auto;
+}
+.fade[hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fade {
+    transition-duration: 0.2s;
+  }
+}

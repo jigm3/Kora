@@ -50,6 +50,20 @@ export class Player {
     this.syncFigure();
   }
 
+  /** Move straight to a spot (through a door), standing still. */
+  teleport(p: THREE.Vector3, facing: number) {
+    const t = { x: p.x, y: p.y + HALF + RADIUS + 0.05, z: p.z };
+    this.body.setTranslation(t, true);
+    this.body.setNextKinematicTranslation(t);
+    this.vel.set(0, 0, 0);
+    this.vy = 0;
+    this.speed = 0;
+    this.airborne = false;
+    this.grounded = true;
+    this.facing = facing;
+    this.syncFigure();
+  }
+
   get position() {
     const t = this.body.translation();
     return new THREE.Vector3(t.x, t.y - HALF - RADIUS, t.z);

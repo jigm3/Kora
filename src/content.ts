@@ -282,3 +282,137 @@ export const SACRED: Record<string, Panel> = {
 };
 
 export const SIMPLE_SITE_HREF = './simple/';
+
+// ---------------------------------------------------------------- Inside the halls
+
+/** Mala keys for things found indoors (registered up front so the bead count is stable). */
+export const INDOOR_KEYS = [
+  'temple', 'shakyamuni', 'mandala', 'sweep', 'medicineBuddha', 'blueBeryl', 'family', 'bodhgaya',
+  'medhall', 'premed', 'shadowing', 'msk', 'tishkoff', 'surgery',
+  'libhall', 'scroll-cove', 'scroll-ms', 'scroll-manglovo', 'scroll-tibetan', 'scroll-monlam', 'scriptorium',
+];
+
+export const TEMPLE: Record<string, Panel> = {
+  enter: {
+    kicker: 'The temple',
+    title: 'Roots',
+    body: [
+      'Larger inside than it looks. Ahead, the main shrine of the Buddha Shakyamuni. On the left, monks are making a sand mandala; on the right is the chapel of the Medicine Buddha. Between them the assembly is chanting.',
+    ],
+  },
+  shakyamuni: {
+    kicker: 'Main shrine',
+    title: 'The Buddha Shakyamuni',
+    body: [
+      'Shakyamuni is the historical Buddha, who taught in India some 2,500 years ago. The main hall of a Tibetan monastery usually centers on him, flanked by other buddhas and bodhisattvas.',
+      'Rows of butter lamps burn before the shrine as offerings of light.',
+    ],
+  },
+  mandala: {
+    kicker: 'Sacred art',
+    title: 'The sand mandala (dul tson kyil khor)',
+    body: [
+      'Over days or weeks, monks lay colored sand grain by grain from metal funnels (chakpur), working from the center outward. The mandala is the palace of a deity seen from above: four gates, each side in the color of its direction, inside circles of fire, vajras and lotus petals.',
+      'When it is finished it is ceremonially swept away, a teaching on impermanence. The sand is gathered and poured into flowing water to carry its blessing out into the world.',
+    ],
+  },
+  mandalaWorking: {
+    kicker: 'Sacred art',
+    title: 'The monks are still at work',
+    body: ['The mandala is not finished yet. Watch the monks for a while; when the last ring is laid you may sweep it away.'],
+  },
+  medicineBuddha: {
+    kicker: 'Chapel',
+    title: 'The Medicine Buddha (Sangye Menla)',
+    body: [
+      'The Medicine Buddha is deep blue, the color of lapis lazuli. His left hand holds a bowl of medicine, and his right hand rests on his knee holding the stem of the myrobalan (arura), the "king of medicines".',
+      'Practitioners of Tibetan medicine, Sowa Rigpa, pray to him for healing of body and mind.',
+    ],
+  },
+  blueBeryl: {
+    kicker: 'Medical paintings',
+    title: 'The Blue Beryl paintings',
+    body: [
+      'In the late 1600s the regent Desi Sangye Gyatso had a set of 79 medical paintings made to illustrate his commentary on the Four Medical Tantras, called the Blue Beryl. They show anatomy, diagnosis, medicines and treatment, and the trees of Sowa Rigpa that map the whole of medicine as roots, trunks, branches and leaves.',
+      'They hang here behind curtains until the public-domain images are added.',
+    ],
+  },
+  family: {
+    kicker: 'Roots',
+    title: 'Family',
+    body: [
+      'Jigme grew up in a Buddhist family with monks and nuns among its members. Photographs of family and of the monasteries they belong to will hang here.',
+    ],
+  },
+  bodhgaya: {
+    kicker: 'Roots',
+    title: 'Bodh Gaya',
+    body: ['Bodh Gaya, in India, is where the Buddha attained enlightenment under the Bodhi tree. The story of Jigme\'s pilgrimage there is coming soon.'],
+  },
+  end: {
+    kicker: 'Impermanence',
+    title: 'Thank you for visiting',
+    body: [
+      'The mandala is swept from the edges to the center and the colors run together into one small pile of sand. Nothing made lasts; the care that went into making it does.',
+    ],
+    links: [LINKS.email, LINKS.linkedin, LINKS.cv, { label: 'The simple site', href: './simple/' }],
+  },
+};
+
+export const MEDHALL: Record<string, Panel> = {
+  enter: {
+    kicker: 'The medicine hall',
+    title: 'From premed toward surgery',
+    body: ['Walk the hall from the door to the far end: the path so far, and where it leads.'],
+  },
+  premed: {
+    kicker: 'Station one',
+    title: 'Premed at Columbia',
+    body: [
+      "Columbia College '28, on the premedical track alongside computer science, mathematics and East Asian studies, with coursework in neuroscience.",
+      'Through the Columbia Neuroscience Society Neuromentorship Team he helps bring neuroscience to students in Harlem.',
+    ],
+  },
+  shadowing: {
+    kicker: 'Station two',
+    title: 'Clinical shadowing',
+    body: ['Time spent shadowing physicians, and what it showed him about medicine and surgery. Details to come.'],
+  },
+  msk: {
+    kicker: 'Research',
+    title: 'Memorial Sloan Kettering Cancer Center',
+    body: [
+      'Undergraduate research assistant in global oncology (since October 2026): machine learning to study cancer disparities, with interpretable models so the findings can be explained.',
+    ],
+  },
+  tishkoff: {
+    kicker: 'Research',
+    title: 'Tishkoff Lab, University of Pennsylvania',
+    body: [
+      'Undergraduate research assistant (since September 2026) studying how human populations adapt to high altitude, with proteomics and statistical genetics. A question close to home for Tibetans.',
+    ],
+  },
+  surgery: {
+    kicker: 'Where the path leads',
+    title: 'Surgery',
+    body: ['The goal: medical school, and then surgery, with the tools of computing and the care learned at home.'],
+  },
+};
+
+export const LIBRARY: Record<string, Panel> = {
+  enter: {
+    kicker: 'The library',
+    title: 'AI and engineering',
+    body: [
+      'Monastic libraries keep texts as long unbound pages wrapped in cloth (pecha). Each scroll here holds one of Jigme\'s AI and engineering projects. At the back, the scribes copy a scroll down the line, the way COVE turns a specification into checked tests.',
+    ],
+  },
+  scriptorium: {
+    kicker: 'How COVE works',
+    title: 'The scribes',
+    body: [
+      'The first scribe reads the specification. The second writes it out as requirements, each traced back to its source. The third drafts the tests. The fourth checks them, and sends weak ones back up the line to be revised, until every test holds up.',
+      'That is the shape of COVE, the AI pipeline Jigme built at IEX Exchange with LangGraph agents.',
+    ],
+  },
+};
