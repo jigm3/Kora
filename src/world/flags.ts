@@ -8,6 +8,8 @@ const ORDER = [PALETTE.flagBlue, PALETTE.flagWhite, PALETTE.flagRed, PALETTE.fla
 
 export interface FlagSystem {
   update(time: number): void;
+  /** Wind strength 0..1 (from the wind sound's gusts). */
+  setWind(w: number): void;
   setStill(still: boolean): void;
   centers: THREE.Vector3[];
 }
@@ -71,6 +73,7 @@ export function buildFlags(scene: THREE.Scene, physics: Physics): FlagSystem {
   const geo = new THREE.PlaneGeometry(flagW, flagH, 3, 3);
   geo.translate(0, -flagH / 2, 0); // hang from the top edge
   const uniforms = { uTime: { value: 0 }, uWind: { value: 1 } };
+  let calm = false;
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, side: THREE.DoubleSide, flatShading: true });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = uniforms.uTime;
@@ -106,7 +109,10 @@ export function buildFlags(scene: THREE.Scene, physics: Physics): FlagSystem {
       uniforms.uTime.value = time;
     },
     setStill(still: boolean) {
-      uniforms.uWind.value = still ? 0.15 : 1;
+      calm = still;
+    },
+    setWind(w: number) {
+      uniforms.uWind.value = calm ? 0.15 : 0.55 + w * 0.8;
     },
     centers,
   };

@@ -31,6 +31,8 @@ export class Player {
   facing = 0;
   speed = 0;
   grounded = true;
+  onJump: (() => void) | null = null;
+  onLand: ((impact: number) => void) | null = null;
 
   constructor(private physics: Physics, spawn: THREE.Vector3, facing: number) {
     const R = physics.R;
@@ -77,6 +79,7 @@ export class Player {
       this.airborne = true;
       this.peakY = this.body.translation().y;
       this.figure.jump();
+      this.onJump?.();
     } else if (footing && this.vy <= 0) {
       this.vy = -1;
     } else {
@@ -101,7 +104,9 @@ export class Player {
       this.peakY = Math.max(this.peakY, y);
       if (this.grounded && this.vy <= 0) {
         this.airborne = false;
-        this.figure.land(THREE.MathUtils.clamp((this.peakY - y) / 1.2, 0, 1));
+        const impact = THREE.MathUtils.clamp((this.peakY - y) / 1.2, 0, 1);
+        this.figure.land(impact);
+        this.onLand?.(impact);
       }
     } else if (!this.grounded && this.sinceGround > 0.25) {
       // Walked off a ledge.

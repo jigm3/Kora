@@ -36,6 +36,10 @@
 
     <div id="hud" hidden>
       <div class="hud-title" aria-hidden="true">Kora <span>· Jigme Thupten</span></div>
+      <button id="mute-btn" class="icon-btn" aria-pressed="false" aria-label="Mute sound">
+        <svg class="on" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+        <svg class="off" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
       <button id="menu-btn" class="icon-btn" aria-haspopup="dialog" aria-controls="menu" aria-label="Menu">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
       </button>
@@ -61,6 +65,11 @@
           <label><input type="radio" name="quality" value="low" /> Low (faster)</label>
         </fieldset>
         <fieldset>
+          <legend>Sound</legend>
+          <label><input type="checkbox" id="sound-on" /> Sound on</label>
+          <label class="range">Volume <input type="range" id="volume" min="0" max="1" step="0.05" /></label>
+        </fieldset>
+        <fieldset>
           <legend>Motion</legend>
           <label><input type="checkbox" id="reduce-motion" /> Reduce motion</label>
         </fieldset>
@@ -68,7 +77,8 @@
           <summary>Controls</summary>
           <ul class="controls">
             <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys: walk</li>
-            <li><kbd>Shift</kbd>: hurry</li>
+            <li><kbd>Shift</kbd>: hurry · <kbd>Space</kbd>: jump</li>
+            <li><kbd>M</kbd>: mute or unmute</li>
             <li>Drag: look around · scroll: zoom</li>
             <li><kbd>E</kbd>: interact (hold to keep a wheel turning)</li>
             <li><kbd>I</kbd>: about the nearby sacred object</li>

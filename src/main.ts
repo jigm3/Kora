@@ -20,6 +20,7 @@ import { wheelScreenDirection, type PrayerWheel } from './world/prayerWheels';
 import { buildLampHall } from './world/lampHall';
 import { buildFlags } from './world/flags';
 import { TIBETAN_FONT } from './textures';
+import { Sound, surfaceAt } from './audio';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -47,6 +48,8 @@ const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const settings = {
   quality: ((store.get('quality') as Quality) || (isTouch ? 'low' : 'high')) as Quality,
   reducedMotion: store.get('reducedMotion') ? store.get('reducedMotion') === '1' : prefersReduced,
+  muted: store.get('muted') === '1',
+  volume: Number(store.get('volume') ?? 0.8),
 };
 
 // ---------- Loading UI ----------
@@ -118,6 +121,14 @@ async function boot() {
   scene.add(player.figure.root);
   const residents = new Residents(scene, physics, models, yards);
   const monks = residents.walkers;
+
+  // ---------- Sound (starts with the Enter click) ----------
+  const sound = new Sound();
+  player.figure.onStep = () => sound.step(surfaceAt(player.position), player.speed);
+  player.onJump = () => sound.jump();
+  player.onLand = (impact) => sound.land(surfaceAt(player.position), impact);
+  residents.onClap = (at) => sound.clap(at);
+  const wheelSounds = wheels.map((w) => ({ wheel: w, pos: w.worldPosition, speed: 0, turns: Math.floor(w.totalTurns) }));
   const follow = new FollowCamera(camera, physics, player.collider, facing + Math.PI);
   const input = new Input(canvas, $('joystick'), document.querySelector('.knob')!);
 
@@ -249,6 +260,31 @@ async function boot() {
       applyQuality();
     });
   });
+  const muteBtn = $<HTMLButtonElement>('mute-btn');
+  const soundOn = $<HTMLInputElement>('sound-on');
+  const volume = $<HTMLInputElement>('volume');
+  volume.value = String(settings.volume);
+  function setMuted(m: boolean) {
+    settings.muted = m;
+    store.set('muted', m ? '1' : '0');
+    sound.setMuted(m);
+    muteBtn.setAttribute('aria-pressed', String(m));
+    muteBtn.setAttribute('aria-label', m ? 'Unmute sound' : 'Mute sound');
+    soundOn.checked = !m;
+  }
+  setMuted(settings.muted);
+  muteBtn.addEventListener('click', () => setMuted(!settings.muted));
+  soundOn.addEventListener('change', () => setMuted(!soundOn.checked));
+  volume.addEventListener('input', () => {
+    settings.volume = Number(volume.value);
+    store.set('volume', volume.value);
+    sound.setVolume(settings.volume);
+    if (settings.muted && settings.volume > 0) setMuted(false);
+  });
+  addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement | null;
+    if (e.code === 'KeyM' && !e.repeat && !(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'))) setMuted(!settings.muted);
+  });
   const rm = $<HTMLInputElement>('reduce-motion');
   rm.checked = settings.reducedMotion;
   rm.addEventListener('change', () => {
@@ -311,6 +347,7 @@ async function boot() {
       info: SACRED.butterLamp,
       act: () => {
         if (lamp.ignite(clock.elapsedTime)) {
+          sound.ignite(pos);
           litCount++;
           discovered.add('lamp' + i);
           // Let the flame catch before the panel opens.
@@ -490,6 +527,17 @@ async function boot() {
     input.consume();
 
     for (const w of wheels) w.update(dt);
+    for (const ws of wheelSounds) {
+      ws.speed = ws.wheel.speed;
+      const turns = Math.floor(ws.wheel.totalTurns);
+      // Each wheel strikes its bell once per turn.
+      if (turns !== ws.turns) {
+        ws.turns = turns;
+        sound.wheelBell(ws.pos, !ws.wheel.byPassers);
+      }
+    }
+    sound.update(dt, camera, wheelSounds);
+    flags.setWind(sound.gust);
     for (const l of hall.lamps) l.update(now, settings.reducedMotion);
     hall.incense.update(settings.reducedMotion ? dt * 0.4 : dt);
     flags.update(now);
@@ -509,6 +557,7 @@ async function boot() {
   enter.addEventListener('click', () => {
     if (started) return;
     started = true;
+    sound.start(settings.volume, settings.muted);
     $('loading').classList.add('gone');
     $('loading').setAttribute('aria-hidden', 'true');
     setTimeout(() => $('loading').remove(), 700);
@@ -519,7 +568,7 @@ async function boot() {
   });
 
   // Debug hooks for automated checks.
-  (window as unknown as { kora: unknown }).kora = { player, wheels, hall, monks, residents, follow, input, discovered };
+  (window as unknown as { kora: unknown }).kora = { player, wheels, hall, monks, residents, sound, follow, input, discovered };
 }
 
 boot().catch((err) => {

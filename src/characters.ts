@@ -104,6 +104,8 @@ export class Figure {
   private layers: Layer[] = [];
   private airborne = false;
   private airTime = 0;
+  /** Called on each footfall while walking or running. */
+  onStep: (() => void) | null = null;
   /** Name of the current pose, if any. */
   posed: string | null = null;
 
@@ -277,7 +279,13 @@ export class Figure {
       period += w * (l.action.getClip().duration / rate);
       wsum += w;
     }
-    if (wsum > 0) this.phase = (this.phase + dt / (period / wsum)) % 1;
+    if (wsum > 0) {
+      const before = this.phase;
+      this.phase = (this.phase + dt / (period / wsum)) % 1;
+      // A foot lands twice per cycle.
+      const crossed = this.phase < before || (before < 0.5 && this.phase >= 0.5);
+      if (crossed && speed > 0.3 && !this.airborne && base > 0.5) this.onStep?.();
+    }
     for (const l of moving) l.action.time = this.phase * l.action.getClip().duration;
     for (const l of moving) l.action.timeScale = 0;
     L[0].action.timeScale = reducedMotion ? 0.5 : 1;

@@ -200,6 +200,16 @@ summary:focus-visible {
   box-shadow: 0 4px 14px rgba(40, 18, 10, 0.2);
   cursor: pointer;
 }
+#mute-btn {
+  right: calc(max(16px, env(safe-area-inset-right)) + 54px);
+}
+#mute-btn .off,
+#mute-btn[aria-pressed='true'] .on {
+  display: none;
+}
+#mute-btn[aria-pressed='true'] .off {
+  display: block;
+}
 .prompt {
   position: fixed;
   left: 50%;
@@ -437,4 +447,14 @@ kbd {
   * {
     transition: none !important;
   }
+}
+
+fieldset label.range {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+fieldset label.range input {
+  flex: 1;
+  accent-color: var(--maroon);
 }
