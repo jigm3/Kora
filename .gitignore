@@ -2,3 +2,5 @@ node_modules
 dist
 .env
 assets/raw/
+__pycache__/
+assets/blender/glb/
