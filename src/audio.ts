@@ -387,6 +387,20 @@ export class Sound {
     ], big ? 0.5 : 0.32, 2.5);
   }
 
+  /** The big bronze bell by the stupa: a deep strike with a long hum. */
+  bigBell(p: THREE.Vector3) {
+    if (!this.ctx) return;
+    this.strike(p, 174, [
+      [0.5, 0.35, 8], // hum
+      [1, 0.5, 6],
+      [1.19, 0.25, 4], // minor third
+      [1.5, 0.15, 3],
+      [2.0, 0.2, 3.5],
+      [2.67, 0.08, 1.5],
+    ], 1.1, 6);
+    this.burst(p, 'bandpass', 2500, 1, 0.25, 0.002, 0.05);
+  }
+
   /** A singing bowl: slowly beating partials and a long ring. */
   bowl(p: THREE.Vector3, gain = 0.6) {
     if (!this.ctx) return;

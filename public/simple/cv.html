@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jigme Thupten · CV</title>
+    <meta name="description" content="Jigme Thupten: Columbia College '28, computer science, mathematics and East Asian studies. Premed, working where medicine meets AI." />
+    <style>
+      :root {
+        --maroon: #5e1914;
+        --gold: #c9962e;
+        --paper: #fbf8f2;
+        --ink: #2a1d18;
+        --muted: #6b5a50;
+        --rule: #e6ddd0;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #1d1513;
+          --ink: #f1e9df;
+          --muted: #bfae9f;
+          --rule: #3a2b26;
+          --maroon: #e08a7c;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font: 17px/1.65 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+      }
+      a { color: var(--maroon); }
+      a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+      header { border-top: 6px solid var(--maroon); padding-top: 24px; }
+      .kicker { font: 600 12px/1.2 system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--maroon); margin: 0; }
+      h1 { font-size: 44px; margin: 4px 0 8px; line-height: 1.1; }
+      h2 { font-size: 22px; color: var(--maroon); margin: 40px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
+      h3 { font-size: 18px; margin: 18px 0 2px; }
+      p { margin: 0 0 12px; }
+      .meta { color: var(--muted); font: 14px/1.5 system-ui, sans-serif; margin: 0 0 8px; }
+      .back { display: inline-block; margin-top: 12px; font: 600 15px/1 system-ui, sans-serif; padding: 10px 14px; border: 1.5px solid var(--maroon); border-radius: 8px; text-decoration: none; }
+      ul { padding-left: 20px; }
+      li { margin-bottom: 6px; }
+      .todo { color: var(--muted); font-style: italic; }
+      .row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+      .row h3 { margin-bottom: 0; }
+      .row .meta { margin: 20px 0 0; }
+      @media print { .back { display: none; } body { font-size: 12pt; } h2 { margin-top: 20px; } }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <p class="kicker">Curriculum vitae</p>
+        <h1>Jigme Thupten</h1>
+        <p class="meta">
+          <a href="mailto:jtt2130@columbia.edu">jtt2130@columbia.edu</a> ·
+          <a href="https://www.linkedin.com/in/jigme-thupten">linkedin.com/in/jigme-thupten</a> ·
+          <a href="https://github.com/jigm3">github.com/jigm3</a>
+        </p>
+        <a class="back" href="./">Simple site</a>
+        <a class="back" href="../">3D monastery</a>
+      </header>
+
+      <main>
+        <section aria-labelledby="edu">
+          <h2 id="edu">Education</h2>
+          <div class="row"><h3>Columbia College, Columbia University</h3><p class="meta">Expected May 2028</p></div>
+          <p>BA in Computer Science, Mathematics and East Asian Studies. Premedical. Coursework includes artificial intelligence and neuroscience.</p>
+          <p class="meta">Organizations: SEO program participant · Columbia Neuroscience Society</p>
+        </section>
+
+        <section aria-labelledby="research">
+          <h2 id="research">Research</h2>
+          <div class="row"><h3>Memorial Sloan Kettering Cancer Center</h3><p class="meta">October 2026 – present</p></div>
+          <p>Undergraduate research assistant. Machine learning on county-level data to study cancer disparities, with SHAP for interpretability.</p>
+          <div class="row"><h3>Tishkoff Lab, University of Pennsylvania</h3><p class="meta">September 2026 – present</p></div>
+          <p>Undergraduate research assistant. High-altitude adaptation: altitude-related protein levels with linear mixed models, and proteomics alongside selection scans.</p>
+        </section>
+
+        <section aria-labelledby="exp">
+          <h2 id="exp">Experience</h2>
+          <div class="row"><h3>Morgan Stanley · Lama Wealth Management Group</h3><p class="meta">Aug – Oct 2026</p></div>
+          <p class="meta">Financial analyst intern · Beverly Hills, CA</p>
+          <p>Built agentic automation tools in Python; prepared pitch books and client data.</p>
+          <div class="row"><h3>IEX Exchange</h3><p class="meta">Jun – Aug 2026</p></div>
+          <p class="meta">Software engineer intern</p>
+          <p>Built COVE, an AI-assisted pipeline from options specifications to traceable requirements and test plans, with LangGraph subgraphs and automated bug discovery.</p>
+          <div class="row"><h3>Manglovo Health (now Tessering Biosciences)</h3><p class="meta">Jun – Aug 2025</p></div>
+          <p class="meta">Product engineer intern</p>
+          <p>Built a voice-enabled health platform: FastAPI backend, speech-to-text and natural language processing.</p>
+        </section>
+
+        <section aria-labelledby="proj">
+          <h2 id="proj">Projects and volunteering</h2>
+          <div class="row"><h3>AI in Cancer program, Columbia hematology/oncology</h3><p class="meta">Nov 2026 – present</p></div>
+          <p>Volunteer software developer: Clinic World, an open-world version of the Blood Work hematology teaching game.</p>
+          <div class="row"><h3>AI Tibetan language learning assistant</h3><p class="meta">Aug 2025 – Jan 2026</p></div>
+          <p>Chatbot with Whisper speech recognition, transliteration and Tibetan-language datasets.</p>
+          <div class="row"><h3>Anatomy Type</h3><p class="meta"><a href="https://jigm3.github.io/Anatomy-Type/">jigm3.github.io/Anatomy-Type</a></p></div>
+          <p>3D anatomy typing game with lessons, clinical questions and spaced review.</p>
+          <div class="row"><h3>The Tibet Fund</h3><p class="meta">Oct 2026 – present</p></div>
+          <p>Technical volunteer.</p>
+          <div class="row"><h3>Rokpa</h3><p class="meta">Until Sep 2026</p></div>
+          <p>Board member and Head of Mentorship.</p>
+        </section>
+
+        <section aria-labelledby="skills">
+          <h2 id="skills">Skills</h2>
+          <p><strong>Languages:</strong> Python, Java, C++, C, JavaScript/TypeScript, SQL. Tibetan (fluent), English.</p>
+          <p><strong>Tools:</strong> FastAPI, React, Docker, scikit-learn, TensorFlow, LangGraph, Google Cloud, AWS.</p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

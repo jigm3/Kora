@@ -72,7 +72,7 @@ export interface LampHall {
   doorway: THREE.Vector3;
 }
 
-export function buildLampHall(scene: THREE.Scene, physics: Physics): LampHall {
+export function buildLampHall(scene: THREE.Scene, physics: Physics, count = 6): LampHall {
   const { x: cx, z: cz, width: W, depth: D, height: H } = LAMP_HALL;
   const T = 0.7; // wall thickness at the base
   const TAPER = 0.18;
@@ -193,12 +193,14 @@ export function buildLampHall(scene: THREE.Scene, physics: Physics): LampHall {
 
   const glowTex = radialSprite('rgba(255,220,150,1)', 'rgba(255,160,60,0)');
   const lamps: ButterLamp[] = [];
-  [-2.25, -0.75, 0.75, 2.25].forEach((x, i) => {
+  // One lamp per project, evenly along the altar.
+  for (let i = 0; i < count; i++) {
+    const x = (i - (count - 1) / 2) * Math.min(1.5, 5.2 / count);
     const lamp = new ButterLamp(glowTex, i);
     lamp.group.position.set(x, 1.3, altarZ + 0.22);
     hall.add(lamp.group);
     lamps.push(lamp);
-  });
+  }
 
   return {
     lamps,

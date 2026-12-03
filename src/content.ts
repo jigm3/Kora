@@ -1,5 +1,6 @@
 // All visitor-facing text lives here so it can be reviewed in one place.
-// Only details from the project brief are used. Placeholders are marked TODO.
+// From Jigme's resume and the project brief only. Never: phone number, GPA, transcript,
+// pending applications, unpitched research ideas, research data or results, IEX code.
 
 export const MANTRA_TIBETAN =
   'ཨོཾ་མ་ཎི་པདྨེ་ཧཱུྃ'; // ཨོཾ་མ་ཎི་པདྨེ་ཧཱུྃ
@@ -12,16 +13,86 @@ export interface Panel {
   embed?: { label: string; src: string };
 }
 
+export const LINKS = {
+  linkedin: { label: 'LinkedIn', href: 'https://www.linkedin.com/in/jigme-thupten' },
+  github: { label: 'GitHub', href: 'https://github.com/jigm3' },
+  email: { label: 'Email jtt2130@columbia.edu', href: 'mailto:jtt2130@columbia.edu' },
+  cv: { label: 'CV (web page)', href: './simple/cv.html' },
+};
+
 export const BIO: Panel = {
   kicker: 'Welcome',
   title: 'Jigme Thupten',
   body: [
-    "Columbia College '28, BA in Mathematics, Computer Science and East Asian Studies.",
-    'A first-generation college student from the Philadelphia area. Tibetan, fluent in Tibetan, and preparing for medical school with the goal of becoming a surgeon.',
-    'You are walking as Jigme through a small monastery. Walk the kora clockwise, spin the prayer wheels, and light the butter lamps in the hall to the south to see his projects.',
+    "Columbia College '28: BA in Computer Science, Mathematics and East Asian Studies.",
+    'A first-generation college student from the Philadelphia area. Tibetan, fluent in Tibetan, and raised in a Buddhist family with monks and nuns among its members. Preparing for medical school, with the goal of becoming a surgeon.',
+    'His work sits where medicine meets AI: research on cancer disparities at Memorial Sloan Kettering and on high-altitude adaptation at Penn, and AI engineering in industry.',
+    'You walk as Jigme. Walk the kora clockwise and spin the prayer wheels to reveal his timeline, light the butter lamps in the hall to the south to see his projects, and visit the courtyards. The mala at the top left fills as you discover things.',
   ],
 };
 
+/** What the elder at the east gate says. */
+export const GREETING: Panel = { ...BIO, kicker: 'Tashi delek · welcome' };
+
+/** In date order. Revealed one at a time as you spin the gallery wheels. */
+export const TIMELINE: { when: string; title: string; short: string; body: string }[] = [
+  {
+    when: '2024',
+    title: 'Columbia College',
+    short: 'Begins Columbia',
+    body: 'Starts at Columbia College, studying computer science, mathematics and East Asian studies, with coursework in AI and neuroscience alongside the premedical track.',
+  },
+  {
+    when: 'Summer 2025',
+    title: 'Manglovo Health, product engineer intern',
+    short: 'Manglovo Health',
+    body: 'Builds a voice-enabled health platform at Manglovo Health (now Tessering Biosciences): a FastAPI backend with speech-to-text and natural language processing.',
+  },
+  {
+    when: '2025 – 2026',
+    title: 'AI Tibetan language learning assistant',
+    short: 'AI Tibetan tutor',
+    body: 'Builds a Tibetan language learning chatbot with Whisper speech recognition, transliteration, and Tibetan-language datasets.',
+  },
+  {
+    when: 'Summer 2026',
+    title: 'IEX Exchange, software engineer intern',
+    short: 'IEX · COVE',
+    body: 'Builds COVE, an AI-assisted pipeline that turns written specifications into traceable requirements and test plans, using LangGraph agents that draft, score and revise tests and help find bugs automatically.',
+  },
+  {
+    when: 'Aug – Oct 2026',
+    title: 'Morgan Stanley, financial analyst intern',
+    short: 'Morgan Stanley',
+    body: 'Lama Wealth Management Group, Beverly Hills: builds agentic automation tools in Python and helps prepare pitch books and client materials.',
+  },
+  {
+    when: 'Since Sep 2026',
+    title: 'Tishkoff Lab, University of Pennsylvania',
+    short: 'Tishkoff Lab · Penn',
+    body: 'Undergraduate research assistant studying high-altitude adaptation: proteomics, protein levels and statistical genetics.',
+  },
+  {
+    when: 'Since Oct 2026',
+    title: 'Memorial Sloan Kettering Cancer Center',
+    short: 'Memorial Sloan Kettering',
+    body: 'Undergraduate research assistant in global oncology, using machine learning to study cancer disparities, with interpretable models.',
+  },
+  {
+    when: 'Since Oct 2026',
+    title: 'The Tibet Fund, technical volunteer',
+    short: 'The Tibet Fund',
+    body: 'Volunteers technical help for The Tibet Fund, which supports Tibetan communities in exile.',
+  },
+  {
+    when: 'Since Nov 2026',
+    title: 'AI in Cancer, Columbia hematology/oncology',
+    short: 'AI in Cancer · Clinic World',
+    body: 'Volunteer software developer for the AI in Cancer program, building Clinic World, an open-world version of the Blood Work hematology teaching game.',
+  },
+];
+
+/** One butter lamp per project, in the hall to the south. */
 export const PROJECTS: Panel[] = [
   {
     kicker: 'Project',
@@ -39,24 +110,122 @@ export const PROJECTS: Panel[] = [
     kicker: 'Project · AI engineering',
     title: 'COVE at IEX Exchange',
     body: [
-      'An LLM pipeline that writes, scores and revises its own software tests: the model drafts tests, the pipeline measures how good they are, and the model revises them until they hold up.',
+      'An LLM pipeline that writes, scores and revises its own software tests. It turns written specifications into traceable requirements and test plans: agents draft the tests, the pipeline measures how good they are, and the agents revise them until they hold up.',
+      'Built with LangGraph subgraphs, with automated bug discovery along the way.',
     ],
   },
   {
-    kicker: 'Project · Volunteer software developer',
+    kicker: 'Project · Medical education',
     title: 'Clinic World',
     body: [
       'An open-world version of the Blood Work hematology teaching game, built as a volunteer software developer for the AI in Cancer program in Columbia hematology/oncology (since November 2026).',
     ],
   },
   {
-    kicker: 'Project · Language',
+    kicker: 'Project · AI and language',
+    title: 'AI Tibetan language learning assistant',
+    body: [
+      'A chatbot for learning Tibetan: speak or type, and it answers, with Whisper speech recognition, transliteration between Tibetan script and Latin letters, and Tibetan-language datasets (2025–2026).',
+    ],
+  },
+  {
+    kicker: 'Project · Health tech',
+    title: 'Voice health platform at Manglovo Health',
+    body: [
+      'A voice-enabled health platform built as a product engineer intern at Manglovo Health (now Tessering Biosciences): a FastAPI backend with speech-to-text and natural language processing (summer 2025).',
+    ],
+  },
+  {
+    kicker: 'Project · Language and medicine',
     title: 'Medical Tibetan terminology review',
     body: [
       'Reviewing how Monlam AI translation models handle medical Tibetan terminology, bringing fluency in Tibetan together with premedical training.',
     ],
   },
 ];
+
+/** The four big chapel wheels on the kora, in the order you reach them walking clockwise. */
+export const CHAPTERS: Panel[] = [
+  {
+    kicker: 'Chapter one',
+    title: 'Roots',
+    body: [
+      'Jigme is Tibetan, grew up in the Philadelphia area, and is the first in his family to go to college. He grew up in a Buddhist family with monks and nuns among its members, and speaks Tibetan fluently.',
+      'This monastery is his way of sharing that culture: the kora, the prayer wheels, the butter lamps and the sand mandala inside the temple.',
+    ],
+  },
+  {
+    kicker: 'Chapter two',
+    title: 'Code',
+    body: [
+      'Computer science and mathematics at Columbia, with coursework in AI. He builds AI systems: agent pipelines that write and check software tests (COVE at IEX), agentic automation tools (Morgan Stanley), a voice health platform (Manglovo Health) and an AI tutor for Tibetan.',
+      'Languages: Python, Java, C++, C, JavaScript and TypeScript, SQL. Tools: FastAPI, React, Docker, scikit-learn, TensorFlow, LangGraph, Google Cloud and AWS.',
+    ],
+  },
+  {
+    kicker: 'Chapter three',
+    title: 'Medicine',
+    body: [
+      'Premed, with the goal of becoming a surgeon. Research on cancer disparities at Memorial Sloan Kettering and on high-altitude adaptation in the Tishkoff Lab at Penn.',
+      'He builds tools for learning medicine, too: Anatomy Type, and Clinic World for the AI in Cancer program at Columbia. The medicine hall to the north tells more.',
+    ],
+  },
+  {
+    kicker: 'Chapter four',
+    title: 'Community',
+    body: [
+      'Technical volunteer for The Tibet Fund, past board member and Head of Mentorship at Rokpa, a mentor on the Columbia Neuroscience Society Neuromentorship Team, and part of the SEO program.',
+      'The classroom and the debate courtyard on the way to the temple tell more.',
+    ],
+  },
+];
+
+export const PLACES: Record<string, Panel> = {
+  classroom: {
+    kicker: 'The classroom · mentoring',
+    title: 'Teaching and mentoring',
+    body: [
+      'Young monks learn to read and memorize texts from a teacher, the way Jigme has been helped and has helped others along.',
+      'Rokpa: board member and Head of Mentorship (until September 2026). Columbia Neuroscience Society: the Neuromentorship Team, bringing neuroscience to students in Harlem. The SEO program. Tutoring.',
+    ],
+  },
+  debate: {
+    kicker: 'The debate courtyard · community',
+    title: 'Community',
+    body: [
+      'In monastic debate, one monk sits and defends a position while another stands and questions him. Each point is pressed with a clap: the right hand comes down onto the left palm, often explained as joining compassion and wisdom.',
+      'Technical volunteer for The Tibet Fund (since October 2026), which supports Tibetan communities in exile, and years of organizing in the Tibetan community.',
+    ],
+  },
+  contact: {
+    kicker: 'The bell · contact',
+    title: 'Get in touch',
+    body: ['Thank you for visiting. The best ways to reach Jigme are below.'],
+    links: [LINKS.email, LINKS.linkedin, LINKS.github, LINKS.cv],
+  },
+  medicine: {
+    kicker: 'The medicine hall · north',
+    title: 'Medicine',
+    body: [
+      'Premed at Columbia, on the way to surgery.',
+      'Research: Memorial Sloan Kettering (global oncology; machine learning on cancer disparities) and the Tishkoff Lab at Penn (high-altitude adaptation; proteomics). Clinical shadowing: details to come.',
+      'Teaching tools: Anatomy Type and Clinic World.',
+    ],
+  },
+  library: {
+    kicker: 'The library · west',
+    title: 'AI and engineering',
+    body: [
+      'COVE at IEX Exchange: LangGraph agents that turn specifications into requirements and test plans and revise their own tests. Agentic automation in Python at Morgan Stanley. A voice health platform at Manglovo Health. An AI tutor for Tibetan built on Whisper. A review of medical Tibetan in Monlam AI translation models.',
+    ],
+  },
+  skip: {
+    kicker: 'Prefer reading?',
+    title: 'The simple site',
+    body: ['Everything here is also on a plain, fast page.'],
+    links: [{ label: 'Open the simple site', href: './simple/' }],
+  },
+};
 
 // Short explanations for sacred objects. Keep them plain and accurate.
 export const SACRED: Record<string, Panel> = {
@@ -91,6 +260,15 @@ export const SACRED: Record<string, Panel> = {
     body: [
       'Butter lamps are offering lamps, traditionally burning clarified yak butter. Their light stands for wisdom clearing away the darkness of ignorance.',
       'Lamps are one of the traditional offerings placed before the shrine, and pilgrims often add butter to them or light new ones.',
+    ],
+  },
+  wheelOfLife: {
+    kicker: 'Sacred painting',
+    title: 'The Wheel of Life (sipa khorlo)',
+    body: [
+      'Painted at the entrance of monasteries, the Wheel of Life shows how beings cycle through existence. It is held by Yama, the lord of death.',
+      'At the hub, a pig, a snake and a rooster stand for ignorance, aversion and attachment. Around them are the realms of rebirth, and on the rim the twelve links of dependent origination. Outside the wheel, the Buddha points the way out.',
+      'Here it hangs covered by its curtain until the painting (a public-domain historical work) is added.',
     ],
   },
   prayerFlags: {

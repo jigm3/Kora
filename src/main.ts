@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import '@fontsource/noto-serif-tibetan/600.css';
 import './style.css';
 import { BIO, MANTRA_TIBETAN, PROJECTS, SACRED, type Panel } from './content';
+import type { Target } from './interactions';
+import { Mala } from './mala';
+import { buildPlaces } from './world/places';
 import { Physics } from './physics';
 import { Input } from './input';
 import { Player } from './player';
@@ -109,7 +112,7 @@ async function boot() {
   progress(65, 'Carving mani stones…');
   await nextFrame();
   const mani = buildManiWall(scene, physics);
-  const hall = buildLampHall(scene, physics);
+  const hall = buildLampHall(scene, physics, PROJECTS.length);
   const flags = buildFlags(scene, physics);
 
   progress(82, 'Monks are setting out on the kora…');
@@ -308,18 +311,30 @@ async function boot() {
     toastTimer = window.setTimeout(() => (t.hidden = true), ms);
   }
 
-  // ---------- Interactables ----------
-  interface Target {
-    kind: 'wheel' | 'lamp' | 'mani' | 'screen';
-    pos: THREE.Vector3;
-    range: number;
-    label: () => string;
-    info?: Panel;
-    act: () => void;
-    hold?: (dt: number) => void;
-    wheel?: PrayerWheel;
+  // ---------- Mala (progress) ----------
+  const mala = new Mala($('mala'));
+  const malaEl = $('mala');
+  function discover(key: string) {
+    const fresh = mala.discover(key);
+    if (fresh) {
+      malaEl.classList.remove('pulse');
+      void malaEl.offsetWidth; // restart the animation
+      malaEl.classList.add('pulse');
+    }
+    return fresh;
   }
-  const targets: Target[] = [];
+  mala.onComplete = () =>
+    window.setTimeout(() => toast('All 108 beads of the mala are full. Thank you for walking the kora.', 6000), 1500);
+  const discovered = mala.found;
+
+  // ---------- Interactables ----------
+  const places = buildPlaces(scene, physics, yards, wheels, { openPanel, toast, discover, sound });
+  /** The visitor turned a wheel (as opposed to a passing monk). */
+  function spun(w: PrayerWheel) {
+    discover('wheel');
+    places.spun(w);
+  }
+  const targets: Target[] = [...places.targets];
   for (const w of wheels) {
     targets.push({
       kind: 'wheel',
@@ -327,14 +342,22 @@ async function boot() {
       range: w.byPassers ? 2.1 : 2.6,
       label: () => 'Spin the wheel',
       info: SACRED.prayerWheel,
-      act: () => w.push(1.2),
+      act: () => (w.push(1.2), spun(w)),
       hold: (dt) => w.push(5 * dt),
       wheel: w,
     });
   }
   for (const p of mani.stones) {
-    targets.push({ kind: 'mani', pos: p, range: 1.5, label: () => 'Mani stones', info: SACRED.maniStone, act: () => openPanel(SACRED.maniStone) });
+    targets.push({
+      kind: 'mani',
+      pos: p,
+      range: 1.5,
+      label: () => 'Mani stones',
+      info: SACRED.maniStone,
+      act: () => (discover('mani'), openPanel(SACRED.maniStone)),
+    });
   }
+  mala.register(...places.keys, 'wheel', 'mani', ...PROJECTS.map((_, i) => 'lamp' + i));
   let litCount = 0;
   hall.lamps.forEach((lamp, i) => {
     const pos = lamp.group.getWorldPosition(new THREE.Vector3());
@@ -349,11 +372,11 @@ async function boot() {
         if (lamp.ignite(clock.elapsedTime)) {
           sound.ignite(pos);
           litCount++;
-          discovered.add('lamp' + i);
+          discover('lamp' + i);
           // Let the flame catch before the panel opens.
           window.setTimeout(() => {
             openPanel(project);
-            if (litCount === hall.lamps.length) toast('All four lamps are lit. They will stay lit for your visit.');
+            if (litCount === hall.lamps.length) toast(`All ${hall.lamps.length} lamps are lit. They will stay lit for your visit.`);
           }, 900);
         } else openPanel(project);
       },
@@ -367,7 +390,6 @@ async function boot() {
     act: () => openPanel(PROJECTS[0], { playEmbed: true }),
   });
 
-  const discovered = new Set<string>();
   const promptEl = $('prompt');
   const actBtn = $<HTMLButtonElement>('act-touch');
   const infoBtn = $<HTMLButtonElement>('info-touch');
@@ -417,7 +439,7 @@ async function boot() {
     if (isTouch) {
       promptEl.hidden = true;
       actBtn.hidden = false;
-      actBtn.textContent = t.kind === 'wheel' ? 'Spin' : t.kind === 'lamp' ? (t.label().startsWith('Light') ? 'Light' : 'Read') : t.kind === 'screen' ? 'Play' : 'About';
+      actBtn.textContent = t.button ? t.button() : t.kind === 'wheel' ? 'Spin' : t.kind === 'lamp' ? (t.label().startsWith('Light') ? 'Light' : 'Read') : t.kind === 'screen' ? 'Play' : 'About';
       infoBtn.hidden = !t.info || t.kind === 'mani';
     } else promptEl.hidden = false;
   }
@@ -457,6 +479,7 @@ async function boot() {
           const along = dx * dir.x + dy * dir.y;
           // With the turn: add momentum. Against it: brake, never reverse.
           w.push(along * 0.035);
+          if (along > 0) spun(w);
         };
         return true;
       }
@@ -527,6 +550,7 @@ async function boot() {
     input.consume();
 
     for (const w of wheels) w.update(dt);
+    places.update(dt);
     for (const ws of wheelSounds) {
       ws.speed = ws.wheel.speed;
       const turns = Math.floor(ws.wheel.totalTurns);
@@ -568,7 +592,7 @@ async function boot() {
   });
 
   // Debug hooks for automated checks.
-  (window as unknown as { kora: unknown }).kora = { player, wheels, hall, monks, residents, sound, follow, input, discovered };
+  (window as unknown as { kora: unknown }).kora = { player, wheels, hall, monks, residents, sound, follow, input, discovered, mala, places };
 }
 
 boot().catch((err) => {
