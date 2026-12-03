@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Kora · Jigme Thupten</title>
+    <meta
+      name="description"
+      content="Jigme Thupten's personal website: walk a small Tibetan monastery to learn about his work. A simple version is one click away."
+    />
+    <meta name="theme-color" content="#5e1914" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%235e1914'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23c9962e' stroke-width='3'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <a class="skip-persistent" href="./simple/">Skip to the simple site</a>
+
+    <canvas id="scene" aria-label="A 3D Tibetan monastery you can walk through" tabindex="0"></canvas>
+
+    <section id="loading" aria-labelledby="loading-title">
+      <div class="loading-card">
+        <p class="kicker">Jigme Thupten</p>
+        <h1 id="loading-title">Kora</h1>
+        <p class="lede">
+          Walk a small Tibetan monastery as Jigme. Turn the prayer wheels on the kora and light the butter lamps to
+          see his work.
+        </p>
+        <div class="progress" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="progress-fill"></div>
+        </div>
+        <p class="status" aria-live="polite">Preparing the valley…</p>
+        <button id="enter" class="btn primary" disabled>Enter the monastery</button>
+        <p class="controls-hint" id="controls-hint">WASD or arrow keys to walk · Shift to hurry · drag to look · E to interact</p>
+        <a class="btn ghost" href="./simple/">Skip to the simple site</a>
+      </div>
+    </section>
+
+    <div id="hud" hidden>
+      <div class="hud-title" aria-hidden="true">Kora <span>· Jigme Thupten</span></div>
+      <button id="menu-btn" class="icon-btn" aria-haspopup="dialog" aria-controls="menu" aria-label="Menu">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+      </button>
+      <div id="prompt" class="prompt" role="status" aria-live="polite" hidden></div>
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+      <div id="joystick" class="joystick" aria-hidden="true"><div class="knob"></div></div>
+      <div class="touch-actions">
+        <button id="info-touch" class="round-btn small" aria-label="About this" hidden>i</button>
+        <button id="act-touch" class="round-btn" hidden>Spin</button>
+      </div>
+    </div>
+
+    <dialog id="menu" aria-labelledby="menu-title">
+      <form method="dialog" class="menu-inner">
+        <h2 id="menu-title">Menu</h2>
+        <a class="btn primary block" href="./simple/">Skip to the simple site</a>
+        <button type="button" class="btn block" data-open="bio">About Jigme</button>
+        <button type="button" class="btn block" data-open="kora">What is a kora?</button>
+        <fieldset>
+          <legend>Graphics</legend>
+          <label><input type="radio" name="quality" value="high" /> High</label>
+          <label><input type="radio" name="quality" value="low" /> Low (faster)</label>
+        </fieldset>
+        <fieldset>
+          <legend>Motion</legend>
+          <label><input type="checkbox" id="reduce-motion" /> Reduce motion</label>
+        </fieldset>
+        <details>
+          <summary>Controls</summary>
+          <ul class="controls">
+            <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys: walk</li>
+            <li><kbd>Shift</kbd>: hurry</li>
+            <li>Drag: look around · scroll: zoom</li>
+            <li><kbd>E</kbd>: interact (hold to keep a wheel turning)</li>
+            <li><kbd>I</kbd>: about the nearby sacred object</li>
+            <li>Touch: joystick to walk, drag to look, buttons to interact</li>
+          </ul>
+        </details>
+        <button class="btn ghost block" value="close">Close</button>
+      </form>
+    </dialog>
+
+    <dialog id="panel" aria-labelledby="panel-title">
+      <div class="panel-inner">
+        <p class="kicker" id="panel-kicker"></p>
+        <h2 id="panel-title"></h2>
+        <div id="panel-body"></div>
+        <div id="panel-embed" class="embed" hidden></div>
+        <div id="panel-links" class="links"></div>
+        <form method="dialog"><button class="btn" value="close">Continue</button></form>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

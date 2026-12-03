@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jigme Thupten</title>
+    <meta name="description" content="Jigme Thupten: Columbia College '28, mathematics, computer science and East Asian studies, preparing for medical school." />
+    <style>
+      :root {
+        --maroon: #5e1914;
+        --gold: #c9962e;
+        --paper: #fbf8f2;
+        --ink: #2a1d18;
+        --muted: #6b5a50;
+        --rule: #e6ddd0;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #1d1513;
+          --ink: #f1e9df;
+          --muted: #bfae9f;
+          --rule: #3a2b26;
+          --maroon: #e08a7c;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font: 17px/1.65 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+      }
+      a { color: var(--maroon); }
+      a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+      header { border-top: 6px solid var(--maroon); padding-top: 24px; }
+      .kicker { font: 600 12px/1.2 system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--maroon); margin: 0; }
+      h1 { font-size: 44px; margin: 4px 0 8px; line-height: 1.1; }
+      h2 { font-size: 22px; color: var(--maroon); margin: 40px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
+      h3 { font-size: 18px; margin: 18px 0 2px; }
+      p { margin: 0 0 12px; }
+      .meta { color: var(--muted); font: 14px/1.5 system-ui, sans-serif; margin: 0 0 8px; }
+      .back { display: inline-block; margin-top: 12px; font: 600 15px/1 system-ui, sans-serif; padding: 10px 14px; border: 1.5px solid var(--maroon); border-radius: 8px; text-decoration: none; }
+      ul { padding-left: 20px; }
+      li { margin-bottom: 6px; }
+      .todo { color: var(--muted); font-style: italic; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <p class="kicker">Personal site</p>
+        <h1>Jigme Thupten</h1>
+        <p>
+          Columbia College '28, BA in Mathematics, Computer Science and East Asian Studies. A first-generation college
+          student from the Philadelphia area. Tibetan, fluent in Tibetan, and preparing for medical school with the goal
+          of becoming a surgeon. I grew up in a Buddhist family with monks and nuns among its members.
+        </p>
+        <a class="back" href="../">Walk the 3D monastery instead</a>
+      </header>
+
+      <main>
+        <section aria-labelledby="research">
+          <h2 id="research">Research</h2>
+          <h3>Tishkoff Lab, University of Pennsylvania</h3>
+          <p class="meta">Since September 2026</p>
+          <p>Proteomics and high-altitude adaptation.</p>
+          <h3>Memorial Sloan Kettering, Radiation Oncology</h3>
+          <p class="meta">Since October 2026</p>
+          <p>Global oncology and cancer disparities.</p>
+          <h3>AI in Cancer program, Columbia hematology/oncology</h3>
+          <p class="meta">Volunteer software developer · since November 2026</p>
+          <p>Building Clinic World, an open-world version of the Blood Work hematology teaching game.</p>
+        </section>
+
+        <section aria-labelledby="projects">
+          <h2 id="projects">Projects</h2>
+          <h3>Anatomy Type</h3>
+          <p>
+            A 3D anatomy typing game: learners type the names of real 3D models of bones, nerves and brain, organs,
+            muscles and blood vessels.
+            <a href="https://jigm3.github.io/Anatomy-Type/">Play it</a> ·
+            <a href="https://github.com/jigm3/Anatomy-Type">source</a>
+          </p>
+          <h3>COVE at IEX Exchange</h3>
+          <p>An LLM pipeline that writes, scores and revises its own software tests.</p>
+          <h3>Medical Tibetan terminology review</h3>
+          <p>Reviewing medical Tibetan terminology in Monlam AI translation models.</p>
+        </section>
+
+        <section aria-labelledby="experience">
+          <h2 id="experience">Experience</h2>
+          <ul>
+            <li>Morgan Stanley, Private Wealth Management intern, Beverly Hills (August–October 2026)</li>
+            <li>IEX Exchange, software engineering intern, Options</li>
+            <li>Manglovo Health (now Tessering Biosciences)</li>
+            <li>Compass Real Estate</li>
+            <li>Black Legend Capital</li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="community">
+          <h2 id="community">Community and mentoring</h2>
+          <ul>
+            <li>The Tibet Fund, technical volunteer (since October 2026)</li>
+            <li>Columbia Neuroscience Society, Neuromentorship Team: outreach in Harlem</li>
+            <li>Rokpa, board member and Head of Mentorship (until September 2026)</li>
+            <li>Tutoring</li>
+            <li>Earlier Tibetan community organizing</li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="contact">
+          <h2 id="contact">Contact</h2>
+          <ul>
+            <li><a href="https://github.com/jigm3">GitHub</a></li>
+            <li class="todo">Email, LinkedIn and CV coming soon.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
