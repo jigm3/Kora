@@ -8,6 +8,9 @@ export class Input {
   interactPressed = false;
   interactHeld = false;
   infoPressed = false;
+  /** Space or the touch Jump button, since the last frame. */
+  jumpPressed = false;
+  jumpHeld = false;
   enabled = true;
   readonly touch = matchMedia('(pointer: coarse)').matches;
 
@@ -27,16 +30,22 @@ export class Input {
         this.interactHeld = true;
       }
       if (e.code === 'KeyI' && !e.repeat) this.infoPressed = true;
+      if (e.code === 'Space' && !onControl) {
+        if (!e.repeat) this.jumpPressed = true;
+        this.jumpHeld = true;
+      }
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
       this.keys.add(e.code);
     });
     addEventListener('keyup', (e) => {
       this.keys.delete(e.code);
       if (e.code === 'KeyE' || e.code === 'Enter') this.interactHeld = false;
+      if (e.code === 'Space') this.jumpHeld = false;
     });
     addEventListener('blur', () => {
       this.keys.clear();
       this.interactHeld = false;
+      this.jumpHeld = false;
     });
 
     canvas.addEventListener('pointerdown', (e) => this.onDown(e));
@@ -150,6 +159,7 @@ export class Input {
   consume() {
     this.interactPressed = false;
     this.infoPressed = false;
+    this.jumpPressed = false;
     this.look.x = this.look.y = 0;
     this.zoom = 0;
   }
@@ -162,10 +172,20 @@ export class Input {
   releaseInteract() {
     this.interactHeld = false;
   }
+  /** For the on-screen jump button on touch devices. */
+  pressJump() {
+    if (!this.enabled) return;
+    this.jumpPressed = true;
+    this.jumpHeld = true;
+  }
+  releaseJump() {
+    this.jumpHeld = false;
+  }
 
   releaseAll() {
     this.keys.clear();
     this.interactHeld = false;
+    this.jumpHeld = false;
     this.joy = { id: -1, cx: 0, cy: 0, x: 0, y: 0 };
     this.knobEl.style.transform = 'translate(-50%, -50%)';
   }

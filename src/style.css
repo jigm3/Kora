@@ -308,6 +308,12 @@ body.touch .prompt {
   background: rgba(250, 245, 236, 0.92);
   color: var(--maroon);
 }
+.round-btn.jump {
+  width: 68px;
+  height: 68px;
+  background: rgba(94, 25, 20, 0.72);
+  font-size: 14px;
+}
 .round-btn[hidden] {
   display: none;
 }

@@ -10,7 +10,7 @@ import { FLAT, FLAT_GOLD } from './lowpoly';
  */
 export const MODELS = [
   'temple', 'gate', 'wall_segment', 'hall', 'residence', 'stupa', 'wheel_gallery', 'wheel_house',
-  'nature', 'jigme', 'monk', 'anims', 'props',
+  'nature', 'jigme', 'monk', 'novice', 'anims', 'props',
 ] as const;
 export type ModelName = (typeof MODELS)[number];
 export type Models = Record<ModelName, GLTF>;

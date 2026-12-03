@@ -8,8 +8,9 @@ so it swings without tearing), and exports:
 
   assets/blender/glb/jigme.glb   Jigme's avatar: hooded maroon robe, saffron scarf, glowing eyes
   assets/blender/glb/monk.glb    monk: maroon shamthab and zen, saffron vest with blue piping
+  assets/blender/glb/novice.glb  young monk: the monk's robes with child proportions (scaled down in the game)
   assets/blender/glb/anims.glb   the shared skeleton with the animation clips the game uses
-  assets/blender/glb/props.glb   hand prayer wheel, butter lamp, mani stone
+  assets/blender/glb/props.glb   hand prayer wheel, butter lamp, mani stone, small Lhasa Apso dog
 
 Finger bones are removed (hands are mittens). The figures face -Y in Blender, which is +Z in
 glTF / Three.js.
@@ -32,7 +33,9 @@ OUT = os.path.join(K.ROOT, "assets", "blender", "glb")
 PREVIEWS = os.path.join(K.ROOT, "previews")
 
 CLIPS = ["Idle_Loop", "Walk_Loop", "Walk_Formal_Loop", "Jog_Fwd_Loop", "Sprint_Loop", "Idle_Torch_Loop", "Interact",
-         "Sitting_Idle_Loop", "Sitting_Enter", "Idle_Talking_Loop"]
+         "Sitting_Idle_Loop", "Idle_Talking_Loop", "Jump_Start", "Jump_Loop", "Jump_Land", "Fixing_Kneeling"]
+# Authored here on the same rig (see make_clap).
+EXTRA_CLIPS = ["Debate_Clap"]
 GLOW = 2  # material index for glowing eyes
 
 
@@ -308,8 +311,15 @@ def jigme_parts():
     return parts
 
 
-def monk_parts():
+def monk_parts(head=1.0):
+    """Monk robes on the rig. `head` > 1 enlarges the head about the neck (novices)."""
     parts = []
+
+    def hc(c):  # head-space point scaled about the neck
+        return (c[0] * head, c[1] * head, 1.56 + (c[2] - 1.56) * head)
+
+    def hr(r):
+        return tuple(x * head for x in r)
     # Shamthab: deep maroon skirt, ankle length
     mb = MeshBuilder(seed=13, vary=0.0)
     loft(mb, [(0, 0.01, 0.08, 0.3, 0.27), (0, 0.01, 0.4, 0.28, 0.24), (0, 0.01, 0.7, 0.23, 0.19),
@@ -356,13 +366,15 @@ def monk_parts():
         parts.append(part(mb, f"arm_{side}", w_arm))
     # Head: shaved, stylized slightly large, simple closed eyes, small ears
     mb = MeshBuilder(seed=17, vary=0.0)
-    ellipsoid(mb, (0, -0.005, 1.68), (0.14, 0.145, 0.16), SKIN, nu=18, nv=11)
-    ellipsoid(mb, (0, -0.0, 1.755), (0.134, 0.138, 0.095), "#6e4a38", nu=18, nv=6,
+    ellipsoid(mb, hc((0, -0.005, 1.68)), hr((0.14, 0.145, 0.16)), SKIN, nu=18, nv=11)
+    ellipsoid(mb, hc((0, -0.0, 1.755)), hr((0.134, 0.138, 0.095)), "#6e4a38", nu=18, nv=6,
               drop=lambda d: d.z < 0.15)  # very short hair shadow on top
     for sx in (-1, 1):
-        ellipsoid(mb, (sx * 0.14, 0.0, 1.67), (0.022, 0.032, 0.045), SKIN, nu=8, nv=5)
-        mb.box(sx * 0.05 - 0.028, -0.148, 1.69, sx * 0.05 + 0.028, -0.138, 1.698, "#2a1a14")
-    ellipsoid(mb, (0, -0.15, 1.645), (0.02, 0.016, 0.024), SKIN_DK, nu=8, nv=5)
+        ellipsoid(mb, hc((sx * 0.14, 0.0, 1.67)), hr((0.022, 0.032, 0.045)), SKIN, nu=8, nv=5)
+        a = hc((sx * 0.05 - 0.028, -0.148, 1.69))
+        b = hc((sx * 0.05 + 0.028, -0.138, 1.698))
+        mb.box(*a, *b, "#2a1a14")
+    ellipsoid(mb, hc((0, -0.15, 1.645)), hr((0.02, 0.016, 0.024)), SKIN_DK, nu=8, nv=5)
     mb.cyl(0.055, 0.06, 1.5, 1.58, 10, SKIN)  # neck
     parts.append(part(mb, "head", w_head))
     # Legs and sandals
@@ -416,9 +428,39 @@ def build_props():
     stone = mb.build("mani_stone")
     stone.location = (2, 0, 0)
     objs.append(stone)
-    for o in objs + [drum]:
+    # A small Lhasa Apso (a Tibetan temple dog): honey coat, long ears, plumed tail over the back.
+    # Faces -Y like the characters; head and tail are separate nodes the game can animate.
+    coat, dark, nose = "#c99a5b", "#8a5a32", "#2a1a14"
+    mb = MeshBuilder(seed=35, vary=0.02)
+    ellipsoid(mb, (0, 0.02, 0.24), (0.11, 0.21, 0.11), coat, nu=12, nv=8)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            mb.cyl(0.035, 0.03, 0.0, 0.2, 7, coat, cx=sx * 0.06, cy=sy * 0.12)
+            ellipsoid(mb, (sx * 0.06, sy * 0.12 - 0.015, 0.02), (0.035, 0.045, 0.025), dark, nu=7, nv=4)
+    dog = mb.build("dog")
+    mb = MeshBuilder(seed=36, vary=0.02)
+    ellipsoid(mb, (0, -0.06, 0.06), (0.085, 0.085, 0.08), coat, nu=12, nv=8)
+    ellipsoid(mb, (0, -0.135, 0.04), (0.04, 0.045, 0.035), dark, nu=8, nv=5)
+    ellipsoid(mb, (0, -0.178, 0.05), (0.014, 0.01, 0.012), nose, nu=6, nv=4)
+    for sx in (-1, 1):
+        ellipsoid(mb, (sx * 0.075, -0.04, 0.0), (0.03, 0.035, 0.08), dark, nu=8, nv=5)
+        ellipsoid(mb, (sx * 0.032, -0.128, 0.085), (0.012, 0.006, 0.012), nose, nu=6, nv=4)
+    head = mb.build("dog_head")
+    head.parent = dog
+    head.location = (0, -0.17, 0.3)
+    mb = MeshBuilder(seed=37, vary=0.02)
+    for i in range(5):  # plume curling up and forward over the back
+        a = i / 4 * 2.2
+        ellipsoid(mb, (0, 0.02 - math.sin(a) * 0.08, math.sin(a * 0.5) * 0.12 + 0.02), (0.05 - i * 0.004, 0.05, 0.045),
+                  coat if i % 2 else "#d9ad6e", nu=8, nv=5)
+    tail = mb.build("dog_tail")
+    tail.parent = dog
+    tail.location = (0, 0.2, 0.3)
+    dog.location = (3, 0, 0)
+    objs.append(dog)
+    for o in objs + [drum, head, tail]:
         for p in o.data.polygons:
-            p.use_smooth = o.name.startswith("prayer") or o.name == "butter_lamp"
+            p.use_smooth = o.name.startswith(("prayer", "dog")) or o.name == "butter_lamp"
     return objs
 
 
@@ -448,6 +490,7 @@ def load_rig():
         for fc in list(curves):
             if "DEF-f_" in fc.data_path or "DEF-thumb" in fc.data_path:
                 curves.remove(fc)
+    make_clap(arm)
     arm.animation_data_create()
     arm.animation_data.action = None
     # Every clip as its own NLA track so the exporter writes them all.
@@ -458,6 +501,49 @@ def load_rig():
         st.name = a.name
         tr.mute = True
     return arm
+
+
+def make_clap(arm):
+    """Author the debate clap on the rig: the questioner raises the right hand high, then brings
+    it down to strike the left palm held out in front, and draws it back up. Two IK chains follow
+    animated targets over the idle pose; the result is baked to a plain action (2 s loop)."""
+    sc = bpy.context.scene
+    arm.animation_data_create()
+    arm.animation_data.action = bpy.data.actions["Idle_Loop"]
+    # Rig faces -Y; its right side is -X. Positions in meters, rig at the origin.
+    keys = {
+        "R": [(1, (-0.2, -0.08, 1.86)), (12, (-0.18, -0.02, 1.93)), (21, (0.02, -0.42, 1.2)),
+              (26, (-0.06, -0.38, 1.06)), (37, (-0.2, -0.16, 1.62)), (49, (-0.2, -0.08, 1.86))],
+        "L": [(1, (0.15, -0.36, 1.1)), (19, (0.08, -0.4, 1.16)), (22, (0.06, -0.41, 1.18)),
+              (31, (0.17, -0.3, 1.06)), (49, (0.15, -0.36, 1.1))],
+    }
+    empties = []
+    for side, frames in keys.items():
+        e = bpy.data.objects.new(f"ik_{side}", None)
+        sc.collection.objects.link(e)
+        for f, loc in frames:
+            e.location = loc
+            e.keyframe_insert("location", frame=f)
+        c = arm.pose.bones[f"DEF-forearm.{side}"].constraints.new("IK")
+        c.target = e
+        c.chain_count = 2
+        empties.append(e)
+    bpy.context.view_layer.objects.active = arm
+    arm.select_set(True)
+    bpy.ops.object.mode_set(mode="POSE")
+    bpy.ops.pose.select_all(action="SELECT")
+    bpy.ops.nla.bake(frame_start=1, frame_end=49, only_selected=True, visual_keying=True, clear_constraints=True,
+                     use_current_action=False, bake_types={"POSE"})
+    bpy.ops.object.mode_set(mode="OBJECT")
+    act = arm.animation_data.action
+    act.name = "Debate_Clap"
+    arm.animation_data.action = None
+    for e in empties:
+        helper = e.animation_data.action if e.animation_data else None
+        bpy.data.objects.remove(e, do_unlink=True)
+        if helper:
+            bpy.data.actions.remove(helper)
+    return act
 
 
 def _fcurves(action):
@@ -560,10 +646,10 @@ def main():
     ap.add_argument("--no-previews", action="store_true")
     args = ap.parse_args(argv)
     os.makedirs(OUT, exist_ok=True)
-    poses = [("Idle_Loop", 0.3), ("Walk_Loop", 0.25), ("Jog_Fwd_Loop", 0.3), ("Idle_Torch_Loop", 0.3),
-             ("Sitting_Idle_Loop", 0.3)]
+    poses = [("Idle_Loop", 0.3), ("Walk_Loop", 0.25), ("Jog_Fwd_Loop", 0.3), ("Jump_Loop", 0.4),
+             ("Debate_Clap", 0.05), ("Debate_Clap", 0.43), ("Fixing_Kneeling", 0.3)]
 
-    for name, builder in (("jigme", jigme_parts), ("monk", monk_parts)):
+    for name, builder in (("jigme", jigme_parts), ("monk", monk_parts), ("novice", lambda: monk_parts(head=1.32))):
         K.reset_scene()
         arm = load_rig()
         arm.name = "Rig"

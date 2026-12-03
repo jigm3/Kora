@@ -8,6 +8,13 @@ const WALK = 3.2;
 const SPRINT = 6.2;
 const HALF = 0.55;
 const RADIUS = 0.3;
+/** Jump: about 1 m apex, a quicker fall, and forgiving timing at ledges and on landing. */
+const JUMP_V = 4.9;
+const RISE_G = 12;
+const FALL_G = 22;
+const CUT_G = 30; // rising with the button released: a shorter hop
+const COYOTE = 0.12;
+const BUFFER = 0.12;
 
 export class Player {
   figure = new Figure('jigme');
@@ -16,10 +23,16 @@ export class Player {
   private controller: RAPIER.KinematicCharacterController;
   private vel = new THREE.Vector3();
   private vy = 0;
+  private sinceGround = 0;
+  private sinceJumpPress = 1;
+  private airborne = false;
+  private peakY = 0;
+  private ray?: RAPIER.Ray;
   facing = 0;
   speed = 0;
+  grounded = true;
 
-  constructor(physics: Physics, spawn: THREE.Vector3, facing: number) {
+  constructor(private physics: Physics, spawn: THREE.Vector3, facing: number) {
     const R = physics.R;
     this.body = physics.world.createRigidBody(
       R.RigidBodyDesc.kinematicPositionBased().setTranslation(spawn.x, spawn.y + HALF + RADIUS + 0.05, spawn.z),
@@ -52,12 +65,50 @@ export class Player {
     const accel = mag > 0.01 ? 12 : 16;
     this.vel.lerp(target, Math.min(1, accel * dt));
 
-    this.vy = this.controller.computedGrounded() ? -1 : this.vy - 9.81 * dt;
+    // Standing on someone or something sacred: no footing there, slide off sideways.
+    const slide = this.offLimitsFooting();
+    const footing = this.controller.computedGrounded() && !slide;
+    this.sinceGround = footing ? 0 : this.sinceGround + dt;
+    this.sinceJumpPress = input.jumpPressed ? 0 : this.sinceJumpPress + dt;
+    if (this.sinceJumpPress < BUFFER && this.sinceGround < COYOTE && this.vy <= 0) {
+      this.vy = JUMP_V;
+      this.sinceGround = COYOTE;
+      this.sinceJumpPress = BUFFER;
+      this.airborne = true;
+      this.peakY = this.body.translation().y;
+      this.figure.jump();
+    } else if (footing && this.vy <= 0) {
+      this.vy = -1;
+    } else {
+      const g = this.vy > 0 ? (input.jumpHeld ? RISE_G : CUT_G) : FALL_G;
+      this.vy = Math.max(-25, this.vy - g * dt);
+    }
+    if (slide) {
+      this.vel.x += slide.x * 6 * dt;
+      this.vel.z += slide.z * 6 * dt;
+    }
     const desired = { x: this.vel.x * dt, y: this.vy * dt, z: this.vel.z * dt };
     this.controller.computeColliderMovement(this.collider, desired);
     const m = this.controller.computedMovement();
     const t = this.body.translation();
     this.body.setNextKinematicTranslation({ x: t.x + m.x, y: t.y + m.y, z: t.z + m.z });
+    // Bumped the head on something: stop rising.
+    if (this.vy > 0 && m.y < this.vy * dt * 0.5) this.vy = 0;
+
+    this.grounded = this.controller.computedGrounded();
+    if (this.airborne) {
+      const y = t.y + m.y;
+      this.peakY = Math.max(this.peakY, y);
+      if (this.grounded && this.vy <= 0) {
+        this.airborne = false;
+        this.figure.land(THREE.MathUtils.clamp((this.peakY - y) / 1.2, 0, 1));
+      }
+    } else if (!this.grounded && this.sinceGround > 0.25) {
+      // Walked off a ledge.
+      this.airborne = true;
+      this.peakY = t.y;
+      this.figure.jump();
+    }
 
     this.speed = Math.hypot(m.x, m.z) / Math.max(dt, 1e-4);
     if (this.vel.lengthSq() > 0.04) {
@@ -67,6 +118,28 @@ export class Player {
       this.facing += d * Math.min(1, dt * 12);
     }
     this.figure.animate(dt, this.speed, reducedMotion);
+  }
+
+  /**
+   * If the ground underfoot is off limits (a monk, an altar, a statue), the horizontal
+   * direction to slide off it. Rays straight down from the middle and edges of the feet.
+   */
+  private offLimitsFooting() {
+    const { R, world, noStand } = this.physics;
+    this.ray ??= new R.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+    if (!noStand.size) return null;
+    const t = this.body.translation();
+    const foot = t.y - HALF - RADIUS + 0.05;
+    for (const [dx, dz] of [[0, 0], [0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22]]) {
+      this.ray.origin = { x: t.x + dx, y: foot, z: t.z + dz };
+      const hit = world.castRay(this.ray, 0.25, true, undefined, undefined, this.collider);
+      if (!hit || !noStand.has(hit.collider.handle)) continue;
+      const c = hit.collider.translation();
+      const out = new THREE.Vector3(t.x - c.x, 0, t.z - c.z);
+      if (out.lengthSq() < 1e-4) out.set(Math.sin(this.facing), 0, Math.cos(this.facing));
+      return out.normalize();
+    }
+    return null;
   }
 
   /** Call after the physics step so the mesh matches the body. */

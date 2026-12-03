@@ -8,6 +8,8 @@ export class Physics {
   R!: Rapier;
   /** Colliders the camera ray ignores (people walking around). */
   cameraIgnore = new Set<number>();
+  /** Colliders nobody may stand on (monks, altars, statues): the player slides off them. */
+  noStand = new Set<number>();
 
   async init() {
     await RAPIER.init();

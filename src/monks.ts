@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { Figure } from './characters';
+import { Figure, type Kind } from './characters';
 import { KORA_INNER, clockwiseTangent, onKora } from './layout';
 import type { Physics } from './physics';
 import type { PrayerWheel } from './world/prayerWheels';
@@ -13,23 +13,26 @@ const PACE = 0.95; // m/s, an unhurried walk
  * If someone stands in his way he waits, then steps around them on the outer side.
  */
 export class Monk {
-  figure = new Figure('monk');
+  figure: Figure;
   body: RAPIER.RigidBody;
   collider: RAPIER.Collider;
   private lane = 0;
   private blockedFor = 0;
   private speed = 0;
 
-  constructor(physics: Physics, public t: number, private laneBase = KORA_INNER + 0.6) {
+  constructor(physics: Physics, public t: number, private laneBase = KORA_INNER + 0.6, kind: Kind = 'monk') {
+    this.figure = new Figure(kind);
     const R = physics.R;
     const p = onKora(t, laneBase);
     this.body = physics.world.createRigidBody(
       R.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x, 0.9, p.z),
     );
     this.collider = physics.world.createCollider(R.ColliderDesc.capsule(0.5, 0.32), this.body);
+    physics.noStand.add(this.collider.handle);
   }
 
-  update(dt: number, player: THREE.Vector3, wheels: PrayerWheel[], reducedMotion: boolean) {
+  /** `animate` false skips the skeleton (far away or off screen); the monk still walks on. */
+  update(dt: number, player: THREE.Vector3, wheels: PrayerWheel[], reducedMotion: boolean, animate = true) {
     const r = this.laneBase + this.lane;
     const here = onKora(this.t, r);
     const tangent = clockwiseTangent(this.t);
@@ -64,7 +67,7 @@ export class Monk {
     this.figure.root.position.set(p.x, 0, p.z);
     const face = clockwiseTangent(this.t);
     this.figure.root.rotation.y = Math.atan2(face.x, face.z);
-    this.figure.animate(dt, this.speed, reducedMotion);
+    if (animate) this.figure.animate(dt, this.speed, reducedMotion);
   }
 }
 

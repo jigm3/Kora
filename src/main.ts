@@ -6,8 +6,9 @@ import { Physics } from './physics';
 import { Input } from './input';
 import { Player } from './player';
 import { FollowCamera } from './followCamera';
-import { Monk } from './monks';
-import { KORA_RADIUS, KORA_WIDTH, SPAWN_ANGLE, clockwiseTangent, deg, onKora } from './layout';
+import { Residents } from './npcs';
+import { buildCourtyards } from './world/courtyards';
+import { KORA_RADIUS, KORA_WIDTH, SPAWN_ANGLE, clockwiseTangent, onKora } from './layout';
 import { buildClouds, buildLights, buildScatter, buildTerrain } from './world/environment';
 import { buildMonastery } from './world/monastery';
 import { loadModels } from './assets';
@@ -99,6 +100,7 @@ async function boot() {
   const clouds = buildClouds(scene);
   const monastery = buildMonastery(scene, physics, models);
   const wheels = monastery.wheels;
+  const yards = buildCourtyards(scene, physics, models, monastery.obstacles);
   buildScatter(scene, physics, models, monastery.obstacles);
 
   progress(65, 'Carving mani stones…');
@@ -114,11 +116,8 @@ async function boot() {
   const facing = Math.atan2(tan.x, tan.z);
   const player = new Player(physics, spawn, facing);
   scene.add(player.figure.root);
-  const monks = [new Monk(physics, deg(22)), new Monk(physics, deg(150)), new Monk(physics, deg(-100))];
-  for (const m of monks) {
-    scene.add(m.figure.root);
-    physics.cameraIgnore.add(m.collider.handle);
-  }
+  const residents = new Residents(scene, physics, models, yards);
+  const monks = residents.walkers;
   const follow = new FollowCamera(camera, physics, player.collider, facing + Math.PI);
   const input = new Input(canvas, $('joystick'), document.querySelector('.knob')!);
 
@@ -391,6 +390,12 @@ async function boot() {
     input.pressInteract();
   });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) actBtn.addEventListener(ev, () => input.releaseInteract());
+  const jumpBtn = $<HTMLButtonElement>('jump-touch');
+  jumpBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    input.pressJump();
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) jumpBtn.addEventListener(ev, () => input.releaseJump());
   actBtn.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') input.pressInteract();
   });
@@ -465,7 +470,7 @@ async function boot() {
 
     player.update(dt, input, follow.yaw, settings.reducedMotion);
     const pp = player.position;
-    for (const m of monks) m.update(dt, pp, wheels, settings.reducedMotion);
+    residents.update(dt, camera, pp, wheels, settings.reducedMotion);
     physics.world.step();
     player.syncFigure();
 
@@ -514,7 +519,7 @@ async function boot() {
   });
 
   // Debug hooks for automated checks.
-  (window as unknown as { kora: unknown }).kora = { player, wheels, hall, monks, follow, input, discovered };
+  (window as unknown as { kora: unknown }).kora = { player, wheels, hall, monks, residents, follow, input, discovered };
 }
 
 boot().catch((err) => {

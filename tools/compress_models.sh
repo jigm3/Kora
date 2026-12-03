@@ -14,3 +14,5 @@ for src in "${@:-assets/blender/glb/*.glb}"; do
     printf "%-28s %7.1f KB -> %6.1f KB\n" "$(basename "$f")" "$(($(stat -c%s "$f")))e-3" "$(($(stat -c%s "$out")))e-3"
   done
 done
+# The animation library keeps only the clips the game uses.
+if [ -f public/models/anims.glb ]; then node tools/prune_anims.mjs public/models/anims.glb; fi
