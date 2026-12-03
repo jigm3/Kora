@@ -160,10 +160,6 @@ def contact_sheet(path):
         p = os.path.join(OUT, f + ".glb")
         if os.path.exists(p):
             groups.append(("b", p))
-    for f in ("jigme", "monk"):
-        p = os.path.join(OUT, f + ".glb")
-        if os.path.exists(p):
-            groups.append(("c", p))
     groups.append(("n", os.path.join(OUT, "nature.glb")))
 
     rows = {"b": [], "c": [], "n": []}
