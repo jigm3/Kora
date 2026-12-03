@@ -1,12 +1,10 @@
 import * as THREE from 'three';
+import { SUN_DIR } from '../atmosphere';
 import { KORA_RADIUS, KORA_WIDTH, LAMP_HALL, MANI_FROM, MANI_TO, WALL_RADIUS, WHEEL_ANGLES } from '../layout';
 import type { Physics } from '../physics';
 import { Batch, COLORS, FLAT, FLAT_GOLD, fbm, jitter, noise2, ridged, rng, taperedBox } from '../lowpoly';
 
-export const SUN_DIR = new THREE.Vector3(-0.6, 0.3, 0.55).normalize(); // low, from the south-west
-const HORIZON = new THREE.Color('#f1d6b0');
-const ZENITH = new THREE.Color('#5d93cc');
-const FOG = new THREE.Color('#dcd3cb');
+export { SUN_DIR };
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -25,48 +23,10 @@ export function terrainHeight(x: number, z: number) {
 
 // ---------------------------------------------------------------- Sky, light, clouds
 
-export function buildSky(scene: THREE.Scene) {
-  const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    fog: false,
-    uniforms: { uHorizon: { value: HORIZON }, uZenith: { value: ZENITH }, uSun: { value: SUN_DIR } },
-    vertexShader: /* glsl */ `
-      varying vec3 vDir;
-      void main() {
-        vDir = normalize(position);
-        vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        gl_Position = p.xyww;
-      }`,
-    fragmentShader: /* glsl */ `
-      uniform vec3 uHorizon; uniform vec3 uZenith; uniform vec3 uSun;
-      varying vec3 vDir;
-      void main() {
-        vec3 d = normalize(vDir);
-        float h = clamp(d.y, 0.0, 1.0);
-        float sunSide = dot(normalize(d.xz + 1e-4), normalize(uSun.xz)) * 0.5 + 0.5;
-        vec3 horizon = mix(vec3(0.84, 0.80, 0.86), uHorizon, sunSide);   // lavender away from the sun
-        vec3 col = mix(horizon, uZenith, pow(h, 0.5));
-        float s = max(dot(d, uSun), 0.0);
-        col += vec3(1.0, 0.75, 0.45) * (pow(s, 8.0) * 0.45);
-        col = mix(col, vec3(1.0, 0.96, 0.85), smoothstep(0.9985, 0.9993, s));
-        if (d.y < 0.0) col = horizon;
-        gl_FragColor = vec4(col, 1.0);
-        #include <colorspace_fragment>
-      }`,
-  });
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 16), mat);
-  sky.frustumCulled = false;
-  sky.renderOrder = -1;
-  scene.add(sky);
-  scene.fog = new THREE.Fog(FOG, 180, 2300);
-  scene.background = HORIZON.clone();
-}
-
 export function buildClouds(scene: THREE.Scene) {
   const r = rng(77);
   const group = new THREE.Group();
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: '#ffe6c8', emissiveIntensity: 0.28, fog: false });
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#f3e3f0', emissiveIntensity: 0.55, fog: false });
   for (let c = 0; c < 14; c++) {
     const b = new Batch();
     const puffs = 4 + Math.floor(r() * 5);
@@ -74,7 +34,7 @@ export function buildClouds(scene: THREE.Scene) {
       const s = 30 + r() * 40;
       const g = jitter(new THREE.IcosahedronGeometry(1, 1), 0.12, c * 10 + i);
       g.scale(s * (1.2 + r() * 0.6), s * 0.55, s);
-      b.add(g, '#ffffff', { vary: 0.03, at: new THREE.Vector3((i - puffs / 2) * 38 + r() * 20, r() * 14, (r() - 0.5) * 40) });
+      b.add(g, '#ffffff', { vary: 0.0, at: new THREE.Vector3((i - puffs / 2) * 38 + r() * 20, r() * 14, (r() - 0.5) * 40) });
     }
     const mesh = b.build(mat, false);
     const t = r() * Math.PI * 2;
@@ -92,14 +52,16 @@ export function buildClouds(scene: THREE.Scene) {
 }
 
 export function buildLights(scene: THREE.Scene) {
-  const hemi = new THREE.HemisphereLight('#a9c8ec', '#b08d5e', 1.15);
+  // Cool blue-violet sky fill, green-tinted bounce from the grass.
+  const hemi = new THREE.HemisphereLight('#8f9ae0', '#4a8a52', 1.05);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight('#ffcf8f', 3.3);
+  const sun = new THREE.DirectionalLight('#ffdcb4', 3.2);
   sun.position.copy(SUN_DIR).multiplyScalar(80);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   const s = 36;
   Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 220 });
+  sun.shadow.radius = 4; // soft PCF edges
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.05;
   scene.add(sun, sun.target);
@@ -119,7 +81,7 @@ export function buildTerrain(scene: THREE.Scene, physics: Physics) {
     const rr = radii[ri];
     // Offset alternate rings by half a segment so the triangles don't line up radially.
     const t = ((si + (ri % 2) * 0.5) / seg) * Math.PI * 2;
-    const wob = ri > 2 ? noise2(si * 0.9, ri * 0.7) * Math.min(rr * 0.012, 6) : 0;
+    const wob = ri > 2 ? noise2((si % seg) * 0.9, ri * 0.7) * Math.min(rr * 0.012, 6) : 0;
     const x = Math.cos(t) * (rr + wob);
     const z = Math.sin(t) * (rr + wob);
     return [x, terrainHeight(x, z), z];
@@ -137,12 +99,12 @@ export function buildTerrain(scene: THREE.Scene, physics: Physics) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
 
-  const valleyA = new THREE.Color('#c9b267');
-  const valleyB = new THREE.Color('#93a04e');
-  const valleyDry = new THREE.Color('#bf9f62');
-  const grassHi = new THREE.Color('#7d8a4a');
-  const rockLo = new THREE.Color('#8c786a');
-  const rockHi = new THREE.Color('#76778c');
+  const valleyA = new THREE.Color('#5aab59');
+  const valleyB = new THREE.Color('#67b95a');
+  const valleyDry = new THREE.Color('#4f9c5c');
+  const grassHi = new THREE.Color('#3f8f72');
+  const rockLo = new THREE.Color('#535ea4');
+  const rockHi = new THREE.Color('#5e69ae');
   const snow = new THREE.Color(COLORS.snow);
   const tmp = new THREE.Color();
   const b = new Batch();
@@ -153,11 +115,11 @@ export function buildTerrain(scene: THREE.Scene, physics: Physics) {
       if (rad < 48) {
         const k = fbm(c.x * 0.035, c.z * 0.035) * 0.5 + 0.5;
         tmp.copy(valleyA).lerp(valleyB, smooth(0.35, 0.75, k));
-        if (fbm(c.x * 0.08 + 9, c.z * 0.08) > 0.32) tmp.lerp(valleyDry, 0.6);
+        if (fbm(c.x * 0.08 + 9, c.z * 0.08) > 0.32) tmp.lerp(valleyDry, 0.5);
         return tmp;
       }
       const h = c.y;
-      const snowLine = 115 + fbm(c.x * 0.006, c.z * 0.006) * 45;
+      const snowLine = 215 + fbm(c.x * 0.006, c.z * 0.006) * 45;
       if (h > snowLine && n.y > 0.3 + r() * 0.12) return tmp.copy(snow).offsetHSL(0.58, 0.12, -r() * 0.05);
       if (n.y < 0.72 || h > snowLine + 30) return tmp.copy(rockLo).lerp(rockHi, Math.min(1, h / 200));
       tmp.copy(valleyA).lerp(grassHi, Math.min(1, h / 90));
@@ -176,8 +138,8 @@ export function buildTerrain(scene: THREE.Scene, physics: Physics) {
   const path = new THREE.RingGeometry(KORA_RADIUS - KORA_WIDTH / 2 - 0.3, KORA_RADIUS + KORA_WIDTH / 2 + 0.3, 150, 3);
   path.rotateX(-Math.PI / 2);
   jitter(path, new THREE.Vector3(0.18, 0, 0.18), 3);
-  const dirt = new THREE.Color('#d3b98b');
-  const worn = new THREE.Color('#e2cda4');
+  const dirt = new THREE.Color('#b3a77c');
+  const worn = new THREE.Color('#c2b487');
   pb.add(path, (c) => tmp.copy(dirt).lerp(worn, 1 - Math.min(1, Math.abs(Math.hypot(c.x, c.z) - KORA_RADIUS) / 1.6)), { vary: 0.05, at: new THREE.Vector3(0, 0.05, 0) });
   const pathMesh = pb.build(FLAT.clone(), false);
   (pathMesh.material as THREE.MeshStandardMaterial).polygonOffset = true;
@@ -227,7 +189,7 @@ export function buildScatter(scene: THREE.Scene, physics: Physics) {
     tb.add(blade, '#ffffff', { vary: 0.1 });
   }
   const tuftGeo = tb.build().geometry;
-  const grassColors = ['#a9a24e', '#c4b25a', '#8f9b45', '#c9a960', '#7e8f43'];
+  const grassColors = ['#4f9f56', '#5fb05c', '#3f9a6c', '#6cbf62', '#2f8a78'];
   const tuftsIn: THREE.Matrix4[] = [];
   const tuftCols: string[] = [];
   let tries = 0;
@@ -287,7 +249,7 @@ export function buildScatter(scene: THREE.Scene, physics: Physics) {
     rocks.push({ x, z, sc: 0.4 + Math.pow(r(), 2) * (d > 90 ? 5 : 2.5) });
   }
   const rockMesh = instanced(rg, rocks.length, true);
-  const rockCols = ['#9a8f82', '#8a8178', '#a59a8a', '#7f7a77'];
+  const rockCols = ['#6b72a8', '#7a80b4', '#5d6499', '#8a8fbd'];
   rocks.forEach((k, i) => {
     const y = terrainHeight(k.x, k.z) + k.sc * 0.2;
     rockMesh.setMatrixAt(i, m.compose(p.set(k.x, y, k.z), q.setFromEuler(e.set(r() * 3, r() * 3, r() * 3)), s.set(k.sc * (1 + r() * 0.5), k.sc * (0.5 + r() * 0.4), k.sc)));
@@ -297,11 +259,18 @@ export function buildScatter(scene: THREE.Scene, physics: Physics) {
 
   // Trees: poplars in groves (a common sight in Tibetan valleys) and dark round junipers.
   const trunkB = new Batch();
-  trunkB.add(new THREE.CylinderGeometry(0.1, 0.18, 2.6, 5).translate(0, 1.3, 0), '#6a4a34', { vary: 0.06 });
+  trunkB.add(new THREE.CylinderGeometry(0.09, 0.16, 6.2, 5).translate(0, 3.1, 0), '#7a5a48', { vary: 0.06 });
   const trunkGeo = trunkB.build().geometry;
   const crownB = new Batch();
-  const crownG = jitter(new THREE.IcosahedronGeometry(1, 1), 0.12, 9).scale(1, 2.6, 1).translate(0, 4.4, 0);
-  crownB.add(crownG, '#ffffff', { vary: 0.12 });
+  const cr = rng(31);
+  for (let i = 0; i < 6; i++) {
+    const y = 4.4 + i * 0.75 + cr() * 0.2;
+    const w = 1.5 - i * 0.16;
+    const g = jitter(new THREE.BoxGeometry(w * (0.9 + cr() * 0.3), 0.32, w * (0.9 + cr() * 0.3)), 0.06, 40 + i);
+    g.rotateY(cr() * 3).rotateZ((cr() - 0.5) * 0.25).translate((cr() - 0.5) * 0.4, y, (cr() - 0.5) * 0.4);
+    crownB.add(g, '#ffffff', { vary: 0.1 });
+  }
+  crownB.add(jitter(new THREE.BoxGeometry(0.5, 0.6, 0.5), 0.05, 77).translate(0, 8.9, 0), '#ffffff', { vary: 0.1 });
   const crownGeo = crownB.build().geometry;
   const bushB = new Batch();
   bushB.add(jitter(new THREE.IcosahedronGeometry(1, 1), 0.15, 4).scale(1, 0.8, 1).translate(0, 0.6, 0), '#ffffff', { vary: 0.12 });
@@ -322,7 +291,7 @@ export function buildScatter(scene: THREE.Scene, physics: Physics) {
 
   const trunks = instanced(trunkGeo, trees.length, true);
   const crowns = instanced(crownGeo, trees.length, true);
-  const crownCols = ['#8ea43f', '#a7ad44', '#c4ad3e', '#7f9a3e', '#b5a03c'];
+  const crownCols = ['#3f9e8a', '#2f8a78', '#46a88f', '#358f7d'];
   trees.forEach((t, i) => {
     const y = terrainHeight(t.x, t.z) - 0.1;
     m.compose(p.set(t.x, y, t.z), q.setFromEuler(e.set(0, r() * 6, 0)), s.set(t.sc, t.sc * (0.9 + r() * 0.3), t.sc));
@@ -344,7 +313,7 @@ export function buildScatter(scene: THREE.Scene, physics: Physics) {
   bushes.forEach((b, i) => {
     const sc = 0.6 + r() * 1.2;
     bushMesh.setMatrixAt(i, m.compose(p.set(b.x, terrainHeight(b.x, b.z) - 0.1, b.z), q.setFromEuler(e.set(0, r() * 6, 0)), s.set(sc, sc, sc)));
-    bushMesh.setColorAt(i, col.set(i % 3 ? '#4f6b3a' : '#5d7a3c'));
+    bushMesh.setColorAt(i, col.set(i % 3 ? '#2f8a78' : '#3f9e8a'));
   });
   scene.add(bushMesh);
 }
@@ -365,7 +334,7 @@ function latheRing(rIn0: number, rOut0: number, rIn1: number, rOut1: number, y0:
 /** Painted beam-ends, a colorful band under Tibetan eaves and door canopies. */
 export function beamEnds(b: Batch, length: number, at: THREE.Vector3, rotY = 0, size = 0.14) {
   const n = Math.floor(length / (size * 1.8));
-  const cols = [COLORS.blue, COLORS.green, '#c23a2c', '#e0b23a'];
+  const cols = [COLORS.red, COLORS.green, COLORS.blue];
   for (let i = 0; i < n; i++) {
     const x = (i - (n - 1) / 2) * size * 1.8;
     const g = new THREE.BoxGeometry(size, size, size * 1.6);
@@ -377,7 +346,7 @@ export function beamEnds(b: Batch, length: number, at: THREE.Vector3, rotY = 0, 
 /** Striped fabric valance (shambu) that hangs above Tibetan doors and windows. */
 export function shambu(b: Batch, width: number, at: THREE.Vector3, rotY = 0) {
   const n = Math.max(3, Math.round(width / 0.16));
-  const cols = ['#c23a2c', '#2c5c9e', '#f3ede2', '#3d8a55', '#e0b23a'];
+  const cols = [COLORS.whitewash, COLORS.red, COLORS.blue];
   for (let i = 0; i < n; i++) {
     const x = (i - (n - 1) / 2) * (width / n);
     const g = new THREE.BoxGeometry(width / n, 0.28 + (i % 2) * 0.05, 0.04);
@@ -391,9 +360,9 @@ export function shambu(b: Batch, width: number, at: THREE.Vector3, rotY = 0) {
 export function window_(b: Batch, at: THREE.Vector3, rotY = 0, w = 0.7, h = 0.9) {
   const frame = taperedBox(w + 0.5, h + 0.3, 0.06, 0.16, { x: true, z: false });
   frame.rotateX(Math.PI); // wider at the bottom
-  b.add(frame, '#17120f', { rotY, at, vary: 0 });
+  b.add(frame, COLORS.frame, { rotY, at, vary: 0 });
   const pane = new THREE.BoxGeometry(w, h, 0.07);
-  b.add(pane, '#3a2a1c', { rotY, at, vary: 0 });
+  b.add(pane, '#2a2230', { rotY, at, vary: 0 });
   const lintel = new THREE.BoxGeometry(w + 0.7, 0.1, 0.18);
   b.add(lintel, COLORS.woodDark, { rotY, at: at.clone().add(new THREE.Vector3(0, h / 2 + 0.2, 0)) });
   shambu(b, w + 0.5, at.clone().add(new THREE.Vector3(0, h / 2 + 0.15, 0).add(new THREE.Vector3(0, 0, 0.06).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY))), rotY);

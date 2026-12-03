@@ -8,7 +8,8 @@ import { Player } from './player';
 import { FollowCamera } from './followCamera';
 import { Monk } from './monks';
 import { KORA_RADIUS, KORA_WIDTH, SPAWN_ANGLE, clockwiseTangent, deg, onKora } from './layout';
-import { SUN_DIR, buildCentralTemple, buildClouds, buildLights, buildScatter, buildSky, buildTerrain, buildWall } from './world/environment';
+import { buildCentralTemple, buildClouds, buildLights, buildScatter, buildTerrain, buildWall } from './world/environment';
+import { SUN_DIR, buildMotes, buildSky, installHeightFog } from './atmosphere';
 import { PostFX } from './postfx';
 import { buildManiWall } from './world/maniWall';
 import { buildPrayerWheels, wheelScreenDirection, type PrayerWheel } from './world/prayerWheels';
@@ -77,14 +78,15 @@ async function boot() {
   const canvas = $<HTMLCanvasElement>('scene');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.0;
+  installHeightFog();
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 5000);
   const fx = new PostFX(renderer, scene, camera);
   buildSky(scene);
+  const motes = buildMotes(scene);
   const sun = buildLights(scene);
   buildTerrain(scene, physics);
   const clouds = buildClouds(scene);
@@ -120,6 +122,8 @@ async function boot() {
     renderer.shadowMap.enabled = high;
     sun.castShadow = high;
     fx.enabled = high;
+    // Post-processing does ACES itself; without it the renderer tone-maps directly.
+    renderer.toneMapping = high ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
     scene.traverse((o) => {
       const mat = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
       if (mat) (Array.isArray(mat) ? mat : [mat]).forEach((m) => (m.needsUpdate = true));
@@ -131,7 +135,7 @@ async function boot() {
   }
   function resize() {
     renderer.setSize(innerWidth, innerHeight, false);
-    fx.setSize(innerWidth, innerHeight, renderer.getPixelRatio());
+    fx.setSize(innerWidth, innerHeight);
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
   }
@@ -143,7 +147,7 @@ async function boot() {
   physics.world.step();
   follow.update(0.016, player.position, player.facing, 0, true);
   renderer.compile(scene, camera);
-  fx.render();
+  fx.render(0.016);
 
   progress(100, 'Ready.');
   const enter = $<HTMLButtonElement>('enter');
@@ -479,6 +483,7 @@ async function boot() {
     hall.incense.update(settings.reducedMotion ? dt * 0.4 : dt);
     flags.update(now);
     clouds.update(dt);
+    motes.update(dt, now, pp, settings.reducedMotion);
     koraHint(dt);
 
     // Keep the shadow camera centered on the player.
@@ -486,7 +491,7 @@ async function boot() {
     sun.position.copy(pp).addScaledVector(SUN_DIR, 80);
 
     follow.update(dt, player.position, player.facing, player.speed);
-    fx.render();
+    fx.render(dt);
     requestAnimationFrame(frame);
   }
 

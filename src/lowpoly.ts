@@ -164,16 +164,17 @@ export function flat(color: THREE.ColorRepresentation, opts: THREE.MeshStandardM
 }
 
 export const COLORS = {
-  maroon: '#6a1a15',
-  maroonLight: '#86261d',
-  gold: '#d6a032',
-  whitewash: '#f3ede2',
-  ochre: '#c98a3a',
+  maroon: '#7a2a22',
+  maroonLight: '#8e3328',
+  gold: '#d4a23a',
+  whitewash: '#f2ede4',
+  frame: '#1f1a17',
   wood: '#5b3721',
   woodDark: '#3a2216',
-  stone: '#9d9384',
-  stoneDark: '#7c7368',
-  blue: '#2c5c9e',
-  green: '#3d8a55',
-  snow: '#f5f7fb',
+  stone: '#8c8fae',
+  stoneDark: '#6f7396',
+  red: '#c0392b',
+  blue: '#1d4e89',
+  green: '#2f7d4b',
+  snow: '#eef0fb',
 };

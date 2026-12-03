@@ -4,7 +4,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 
 export class FollowCamera {
   yaw: number;
-  pitch = 0.32;
+  pitch = 0.16;
   distance = 6;
   private target = new THREE.Vector3();
   private sinceLook = 10;

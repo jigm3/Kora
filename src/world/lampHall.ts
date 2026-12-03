@@ -169,7 +169,7 @@ export function buildLampHall(scene: THREE.Scene, physics: Physics): LampHall {
   gb.add(new THREE.BoxGeometry(6.1, 0.06, 1.06), COLORS.gold, { at: V(0, 1.27, altarZ) });
   const cloth = new THREE.BoxGeometry(5.8, 0.6, 0.03);
   b.add(cloth, '#e0ad2a', { at: V(0, 0.95, altarZ + 0.52), vary: 0.05 });
-  for (let i = 0; i < 9; i++) b.add(new THREE.ConeGeometry(0.17, 0.22, 3).rotateX(Math.PI), '#c23a2c', { at: V(-2.6 + i * 0.65, 0.57, altarZ + 0.54) });
+  for (let i = 0; i < 9; i++) b.add(new THREE.ConeGeometry(0.17, 0.22, 3).rotateX(Math.PI), COLORS.red, { at: V(-2.6 + i * 0.65, 0.57, altarZ + 0.54) });
   physics.box(V(cx, 0.8, cz + altarZ), V(6.0, 1.6, 1.0));
 
   // The screen on the east wall, where Anatomy Type can be played.
