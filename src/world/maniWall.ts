@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { maniStoneTexture } from '../textures';
 import { KORA_RADIUS, KORA_WIDTH, MANI_FROM, MANI_TO, onKora } from '../layout';
 import type { Physics } from '../physics';
+import { jitter } from '../lowpoly';
 
 function rand(seed: number) {
   let s = seed >>> 0;
@@ -25,8 +26,8 @@ export function buildManiWall(scene: THREE.Scene, physics: Physics) {
   const arcLen = span * radius;
 
   // Wall core: dry-stone courses as small jittered boxes, instanced.
-  const blockGeo = new THREE.BoxGeometry(1, 1, 1);
-  const blockMat = new THREE.MeshStandardMaterial({ color: '#9b9282', roughness: 1, flatShading: true });
+  const blockGeo = jitter(new THREE.BoxGeometry(1, 1, 1, 1, 1, 1), 0.06, 4);
+  const blockMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, flatShading: true });
   const courses = 4;
   const perCourse = Math.ceil(arcLen / 0.75);
   const blocks = new THREE.InstancedMesh(blockGeo, blockMat, courses * perCourse);
@@ -70,7 +71,7 @@ export function buildManiWall(scene: THREE.Scene, physics: Physics) {
     const w = 0.66 + r() * 0.08;
     const h = 0.3 + r() * 0.06;
     const g = new THREE.Group();
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.09), stoneMat);
+    const slab = new THREE.Mesh(jitter(new THREE.BoxGeometry(w, h, 0.09), new THREE.Vector3(0.03, 0.03, 0.01), i), stoneMat);
     const face = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.96, h * 0.92), faceMats[i % faceMats.length]);
     face.position.z = 0.047;
     slab.castShadow = true;
@@ -86,7 +87,7 @@ export function buildManiWall(scene: THREE.Scene, physics: Physics) {
   }
 
   // A few loose stones and pebbles piled on top, as pilgrims add them.
-  const pebbleGeo = new THREE.DodecahedronGeometry(0.12, 0);
+  const pebbleGeo = jitter(new THREE.IcosahedronGeometry(0.12, 0), 0.03, 6);
   const pebbles = new THREE.InstancedMesh(pebbleGeo, stoneMat, 70);
   for (let i = 0; i < 70; i++) {
     const t = MANI_FROM + r() * span;

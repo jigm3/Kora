@@ -17,12 +17,12 @@ export interface FlagSystem {
  * TODO(art): print the wind horse and mantras on the flags from a public-domain woodblock.
  */
 export function buildFlags(scene: THREE.Scene, physics: Physics): FlagSystem {
-  const poleMat = new THREE.MeshStandardMaterial({ color: '#6b4a2e', roughness: 0.9 });
+  const poleMat = new THREE.MeshStandardMaterial({ color: '#6b4a2e', roughness: 0.9, flatShading: true });
   const poleH = 5.2;
   const poles: THREE.Vector3[] = [];
   for (const a of [-14, 14, 42, 70, 98]) {
     const p = onKora(deg(a), WALL_RADIUS - 2.3);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, poleH, 8), poleMat);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, poleH, 5), poleMat);
     pole.position.set(p.x, poleH / 2, p.z);
     pole.castShadow = true;
     scene.add(pole);
@@ -63,10 +63,10 @@ export function buildFlags(scene: THREE.Scene, physics: Physics): FlagSystem {
     centers.push(a.clone().lerp(b, 0.5).setY(a.y - sag));
   }
 
-  const geo = new THREE.PlaneGeometry(flagW, flagH, 4, 4);
+  const geo = new THREE.PlaneGeometry(flagW, flagH, 3, 3);
   geo.translate(0, -flagH / 2, 0); // hang from the top edge
   const uniforms = { uTime: { value: 0 }, uWind: { value: 1 } };
-  const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, side: THREE.DoubleSide });
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, side: THREE.DoubleSide, flatShading: true });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = uniforms.uTime;
     shader.uniforms.uWind = uniforms.uWind;
