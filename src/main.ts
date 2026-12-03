@@ -8,11 +8,14 @@ import { Player } from './player';
 import { FollowCamera } from './followCamera';
 import { Monk } from './monks';
 import { KORA_RADIUS, KORA_WIDTH, SPAWN_ANGLE, clockwiseTangent, deg, onKora } from './layout';
-import { buildCentralTemple, buildClouds, buildLights, buildScatter, buildTerrain, buildWall } from './world/environment';
+import { buildClouds, buildLights, buildScatter, buildTerrain } from './world/environment';
+import { buildMonastery } from './world/monastery';
+import { loadModels } from './assets';
+import { setCharacterModels } from './characters';
 import { SUN_DIR, buildMotes, buildSky, installHeightFog } from './atmosphere';
 import { PostFX } from './postfx';
 import { buildManiWall } from './world/maniWall';
-import { buildPrayerWheels, wheelScreenDirection, type PrayerWheel } from './world/prayerWheels';
+import { wheelScreenDirection, type PrayerWheel } from './world/prayerWheels';
 import { buildLampHall } from './world/lampHall';
 import { buildFlags } from './world/flags';
 import { TIBETAN_FONT } from './textures';
@@ -69,9 +72,13 @@ async function boot() {
     /* fall back to whatever the system has */
   }
 
-  progress(25, 'Starting physics…');
+  progress(15, 'Starting physics…');
   const physics = new Physics();
   await physics.init();
+
+  progress(20, 'Fetching the monastery…');
+  const models = await loadModels((done, total) => progress(20 + (done / total) * 25, 'Fetching the monastery…'));
+  setCharacterModels(models);
 
   progress(45, 'Raising the walls…');
   await nextFrame();
@@ -90,14 +97,13 @@ async function boot() {
   const sun = buildLights(scene);
   buildTerrain(scene, physics);
   const clouds = buildClouds(scene);
-  buildWall(scene, physics);
-  buildCentralTemple(scene, physics);
-  buildScatter(scene, physics);
+  const monastery = buildMonastery(scene, physics, models);
+  const wheels = monastery.wheels;
+  buildScatter(scene, physics, models, monastery.obstacles);
 
   progress(65, 'Carving mani stones…');
   await nextFrame();
   const mani = buildManiWall(scene, physics);
-  const wheels = buildPrayerWheels(scene, physics);
   const hall = buildLampHall(scene, physics);
   const flags = buildFlags(scene, physics);
 
@@ -108,7 +114,7 @@ async function boot() {
   const facing = Math.atan2(tan.x, tan.z);
   const player = new Player(physics, spawn, facing);
   scene.add(player.figure.root);
-  const monks = [new Monk(physics, deg(20)), new Monk(physics, deg(-120))];
+  const monks = [new Monk(physics, deg(22)), new Monk(physics, deg(150)), new Monk(physics, deg(-100))];
   for (const m of monks) {
     scene.add(m.figure.root);
     physics.cameraIgnore.add(m.collider.handle);
@@ -283,7 +289,7 @@ async function boot() {
     targets.push({
       kind: 'wheel',
       pos: w.worldPosition,
-      range: 2.1,
+      range: w.byPassers ? 2.1 : 2.6,
       label: () => 'Spin the wheel',
       info: SACRED.prayerWheel,
       act: () => w.push(1.2),

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { Figure } from './characters';
-import { KORA_RADIUS, clockwiseTangent, onKora } from './layout';
+import { KORA_INNER, clockwiseTangent, onKora } from './layout';
 import type { Physics } from './physics';
 import type { PrayerWheel } from './world/prayerWheels';
 
@@ -20,7 +20,7 @@ export class Monk {
   private blockedFor = 0;
   private speed = 0;
 
-  constructor(physics: Physics, public t: number, private laneBase = KORA_RADIUS - 0.9) {
+  constructor(physics: Physics, public t: number, private laneBase = KORA_INNER + 0.6) {
     const R = physics.R;
     const p = onKora(t, laneBase);
     this.body = physics.world.createRigidBody(
@@ -46,9 +46,10 @@ export class Monk {
     // Slow down and reach out while passing a prayer wheel.
     let reach = 0;
     for (const w of wheels) {
+      if (!w.byPassers) continue;
       const d = Math.abs(w.koraAngle - wrap(this.t));
-      if (d < 0.03 && this.lane < 0.4) {
-        reach = 1 - d / 0.03;
+      if (d < 0.012 && this.lane < 0.4) {
+        reach = Math.max(reach, 1 - d / 0.012);
         w.push(4.5 * dt * reach);
       }
     }

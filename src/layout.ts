@@ -10,9 +10,11 @@
 
 import * as THREE from 'three';
 
-export const WALL_RADIUS = 46;
-export const KORA_RADIUS = 40;
-export const KORA_WIDTH = 4;
+export const WALL_RADIUS = 75;
+export const KORA_RADIUS = 68;
+export const KORA_WIDTH = 4.5;
+/** Inner edge of the kora path (where wheels, mani stones and buildings stop). */
+export const KORA_INNER = KORA_RADIUS - KORA_WIDTH / 2;
 
 export const deg = (d: number) => (d * Math.PI) / 180;
 
@@ -29,5 +31,6 @@ export function clockwiseTangent(t: number) {
 export const SPAWN_ANGLE = deg(-8);
 export const MANI_FROM = deg(6);
 export const MANI_TO = deg(46);
-export const WHEEL_ANGLES = [deg(54), deg(60), deg(66)];
-export const LAMP_HALL = { x: 0, z: 29, width: 10, depth: 8, height: 4.6 };
+/** Centers of the two prayer wheel galleries (8 wheels each) on the inner edge of the kora. */
+export const WHEEL_GALLERIES = [deg(55.5), deg(67)];
+export const LAMP_HALL = { x: 0, z: 57, width: 10, depth: 8, height: 4.6 };

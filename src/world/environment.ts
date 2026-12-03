@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { SUN_DIR } from '../atmosphere';
-import { KORA_RADIUS, KORA_WIDTH, LAMP_HALL, MANI_FROM, MANI_TO, WALL_RADIUS, WHEEL_ANGLES } from '../layout';
+import { KORA_RADIUS, KORA_WIDTH, WALL_RADIUS } from '../layout';
+import { instanceModel, type Models } from '../assets';
+import type { Obstacle } from './monastery';
 import type { Physics } from '../physics';
-import { Batch, COLORS, FLAT, FLAT_GOLD, fbm, jitter, noise2, ridged, rng, taperedBox } from '../lowpoly';
+import { Batch, COLORS, FLAT, fbm, jitter, noise2, ridged, rng, taperedBox } from '../lowpoly';
 
 export { SUN_DIR };
 
@@ -14,9 +16,10 @@ const smooth = (a: number, b: number, x: number) => {
 /** Terrain height. Flat inside the monastery wall, rising to foothills and snowy ranges. */
 export function terrainHeight(x: number, z: number) {
   const r = Math.hypot(x, z);
-  if (r < 49) return r < 44 ? noise2(x * 0.3, z * 0.3) * 0.04 : 0;
-  const foot = smooth(49, 90, r) * (3 + 26 * smooth(70, 380, r)) * (0.7 + 0.6 * fbm(x * 0.006 + 11, z * 0.006));
-  const m = smooth(380, 820, r);
+  const flat = WALL_RADIUS + 3;
+  if (r < flat) return r < WALL_RADIUS - 2 ? noise2(x * 0.3, z * 0.3) * 0.04 : 0;
+  const foot = smooth(flat, flat + 45, r) * (3 + 26 * smooth(flat + 25, 400, r)) * (0.7 + 0.6 * fbm(x * 0.006 + 11, z * 0.006));
+  const m = smooth(400, 840, r);
   const peaks = m * (ridged(x * 0.0017 + 3.1, z * 0.0017 - 7.3) * 400 + fbm(x * 0.008, z * 0.008, 3) * 40);
   return foot + peaks;
 }
@@ -72,10 +75,10 @@ export function buildLights(scene: THREE.Scene) {
 
 export function buildTerrain(scene: THREE.Scene, physics: Physics) {
   const radii: number[] = [0, 3];
-  while (radii[radii.length - 1] < 50) radii.push(radii[radii.length - 1] + 2);
-  while (radii[radii.length - 1] < 130) radii.push(radii[radii.length - 1] + 5);
+  while (radii[radii.length - 1] < WALL_RADIUS + 4) radii.push(radii[radii.length - 1] + 2.5);
+  while (radii[radii.length - 1] < 170) radii.push(radii[radii.length - 1] + 5);
   while (radii[radii.length - 1] < 1700) radii.push(radii[radii.length - 1] * 1.075);
-  const seg = 220;
+  const seg = 260;
   const verts: number[] = [];
   const P = (ri: number, si: number) => {
     const rr = radii[ri];
@@ -112,7 +115,7 @@ export function buildTerrain(scene: THREE.Scene, physics: Physics) {
     geo,
     (c, n, r) => {
       const rad = Math.hypot(c.x, c.z);
-      if (rad < 48) {
+      if (rad < WALL_RADIUS + 2) {
         const k = fbm(c.x * 0.035, c.z * 0.035) * 0.5 + 0.5;
         tmp.copy(valleyA).lerp(valleyB, smooth(0.35, 0.75, k));
         if (fbm(c.x * 0.08 + 9, c.z * 0.08) > 0.32) tmp.lerp(valleyDry, 0.5);
@@ -131,11 +134,11 @@ export function buildTerrain(scene: THREE.Scene, physics: Physics) {
   const terrain = b.build(FLAT, false);
   terrain.receiveShadow = true;
   scene.add(terrain);
-  physics.box(new THREE.Vector3(0, -0.5, 0), new THREE.Vector3(200, 1, 200));
+  physics.box(new THREE.Vector3(0, -0.5, 0), new THREE.Vector3(2 * WALL_RADIUS + 40, 1, 2 * WALL_RADIUS + 40));
 
   // The kora path: packed earth, worn lighter along the middle, edged with stones.
   const pb = new Batch();
-  const path = new THREE.RingGeometry(KORA_RADIUS - KORA_WIDTH / 2 - 0.3, KORA_RADIUS + KORA_WIDTH / 2 + 0.3, 150, 3);
+  const path = new THREE.RingGeometry(KORA_RADIUS - KORA_WIDTH / 2 - 0.3, KORA_RADIUS + KORA_WIDTH / 2 + 0.3, 260, 3);
   path.rotateX(-Math.PI / 2);
   jitter(path, new THREE.Vector3(0.18, 0, 0.18), 3);
   const dirt = new THREE.Color('#b3a77c');
@@ -149,17 +152,14 @@ export function buildTerrain(scene: THREE.Scene, physics: Physics) {
 
 // ---------------------------------------------------------------- Scatter: grass, rocks, trees
 
-/** Is (x, z) clear of buildings, the path and the wall? */
-function clearInside(x: number, z: number) {
+type Rand = () => number;
+
+/** Is (x, z) inside the wall and clear of buildings, the path and the temple? */
+function clearInside(x: number, z: number, obstacles: Obstacle[], margin = 0) {
   const r = Math.hypot(x, z);
-  if (r > WALL_RADIUS - 1.6 || r < 13) return false;
+  if (r > WALL_RADIUS - 1.8 || r < 15) return false;
   if (Math.abs(r - KORA_RADIUS) < KORA_WIDTH / 2 + 0.6) return false;
-  const { x: hx, z: hz, width, depth } = LAMP_HALL;
-  if (Math.abs(x - hx) < width / 2 + 3.5 && Math.abs(z - hz) < depth / 2 + 4) return false;
-  const t = Math.atan2(z, x);
-  if (t > MANI_FROM - 0.05 && t < MANI_TO + 0.05 && r > 35 && r < 39) return false;
-  for (const w of WHEEL_ANGLES) if (Math.abs(t - w) < 0.05 && r > 35) return false;
-  if (x > 38 && Math.abs(z) < 6) return false; // the gate
+  for (const o of obstacles) if ((x - o.x) ** 2 + (z - o.z) ** 2 < (o.r + margin) ** 2) return false;
   return true;
 }
 
@@ -170,7 +170,43 @@ function instanced(geo: THREE.BufferGeometry, count: number, shadows: boolean, m
   return mesh;
 }
 
-export function buildScatter(scene: THREE.Scene, physics: Physics) {
+/** Instancer for the recolored nature pack: models by name, sized in meters. */
+function naturePlacer(models: Models) {
+  const lists = new Map<string, THREE.Matrix4[]>();
+  const sizes = new Map<string, THREE.Vector3>();
+  for (const child of models.nature.scene.children) {
+    sizes.set(child.name, new THREE.Box3().setFromObject(child).getSize(new THREE.Vector3()));
+  }
+  const q = new THREE.Quaternion();
+  return {
+    /** Place `name` at (x, z) so its height is `height` m (uniform scale), returns the scale used. */
+    add(name: string, x: number, z: number, height: number, r: Rand, tilt = 0) {
+      const size = sizes.get(name)!;
+      const sc = height / Math.max(size.y, 0.01);
+      // Poplars grow tall and narrow; the pack's birches are too round for them.
+      const wide = name.startsWith('poplar') ? 0.62 : 1;
+      const m = new THREE.Matrix4().compose(
+        new THREE.Vector3(x, terrainHeight(x, z) - 0.05, z),
+        q.setFromEuler(new THREE.Euler((r() - 0.5) * tilt, r() * Math.PI * 2, (r() - 0.5) * tilt)),
+        new THREE.Vector3(sc * wide * (0.9 + r() * 0.2), sc, sc * wide * (0.9 + r() * 0.2)),
+      );
+      if (!lists.has(name)) lists.set(name, []);
+      lists.get(name)!.push(m);
+      return { sc, size };
+    },
+    build(scene: THREE.Scene, noShadow: (name: string) => boolean) {
+      for (const [name, mats] of lists) {
+        const src = models.nature.scene.getObjectByName(name)!;
+        // Each asset sits at the origin of its own root, so instance it relative to that root.
+        // (Its node transform is the meshopt dequantization, so keep it as is.)
+        const holder = new THREE.Group().add(src.clone(true));
+        scene.add(instanceModel(holder, mats, { shadows: !noShadow(name) }));
+      }
+    },
+  };
+}
+
+export function buildScatter(scene: THREE.Scene, physics: Physics, models: Models, obstacles: Obstacle[]) {
   const r = rng(2024);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -178,8 +214,16 @@ export function buildScatter(scene: THREE.Scene, physics: Physics) {
   const p = new THREE.Vector3();
   const e = new THREE.Euler();
   const col = new THREE.Color();
+  const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)];
+  const nature = naturePlacer(models);
+  const outside = (dMin: number, dMax: number, pow = 1.4) => {
+    const t = r() * Math.PI * 2;
+    const d = dMin + Math.pow(r(), pow) * (dMax - dMin);
+    return [Math.cos(t) * d, Math.sin(t) * d];
+  };
+  const W = WALL_RADIUS;
 
-  // Grass tufts: three bent blades.
+  // Grass tufts: three bent blades, dense and cheap.
   const tb = new Batch();
   for (let i = 0; i < 4; i++) {
     const blade = new THREE.ConeGeometry(0.045, 0.42, 3);
@@ -191,145 +235,149 @@ export function buildScatter(scene: THREE.Scene, physics: Physics) {
   const tuftGeo = tb.build().geometry;
   const grassColors = ['#4f9f56', '#5fb05c', '#3f9a6c', '#6cbf62', '#2f8a78'];
   const tuftsIn: THREE.Matrix4[] = [];
-  const tuftCols: string[] = [];
   let tries = 0;
-  while (tuftsIn.length < 2600 && tries++ < 20000) {
-    const x = (r() - 0.5) * 2 * WALL_RADIUS;
-    const z = (r() - 0.5) * 2 * WALL_RADIUS;
-    const nearPath = Math.abs(Math.hypot(x, z) - KORA_RADIUS) < KORA_WIDTH / 2 + 1.4;
-    if (!clearInside(x, z) && !(nearPath && Math.abs(Math.hypot(x, z) - KORA_RADIUS) > KORA_WIDTH / 2 + 0.1 && clearInside(x * 0.9, z * 0.9))) continue;
-    if (fbm(x * 0.06, z * 0.06) < -0.15 && !nearPath) continue; // patchy, not uniform
+  while (tuftsIn.length < 6500 && tries++ < 60000) {
+    const x = (r() - 0.5) * 2 * W;
+    const z = (r() - 0.5) * 2 * W;
+    const rr = Math.hypot(x, z);
+    // Thick along both edges of the kora, patchy elsewhere.
+    const edge = Math.abs(rr - KORA_RADIUS) - KORA_WIDTH / 2;
+    const nearPath = edge > 0.1 && edge < 1.4;
+    if (!nearPath && !clearInside(x, z, obstacles)) continue;
+    if (nearPath && rr < KORA_RADIUS && !clearInside(x * 0.97, z * 0.97, obstacles)) continue;
+    if (rr > W - 1.8) continue;
+    if (fbm(x * 0.06, z * 0.06) < -0.15 && !nearPath) continue;
     const sc = 0.7 + r() * 0.9;
     tuftsIn.push(m.compose(p.set(x, 0, z), q.setFromEuler(e.set(0, r() * 6, 0)), s.set(sc, sc * (0.8 + r() * 0.6), sc)).clone());
-    tuftCols.push(grassColors[Math.floor(r() * grassColors.length)]);
   }
-  // Outside the wall on the lower slopes.
-  while (tuftsIn.length < 4200) {
-    const t = r() * Math.PI * 2;
-    const d = 50 + Math.pow(r(), 1.5) * 110;
-    const x = Math.cos(t) * d;
-    const z = Math.sin(t) * d;
+  while (tuftsIn.length < 10000) {
+    const [x, z] = outside(W + 3, W + 120, 1.5);
     const sc = 1 + r() * 1.4;
     tuftsIn.push(m.compose(p.set(x, terrainHeight(x, z) - 0.05, z), q.setFromEuler(e.set(0, r() * 6, 0)), s.set(sc, sc, sc)).clone());
-    tuftCols.push(grassColors[Math.floor(r() * grassColors.length)]);
   }
   const tufts = instanced(tuftGeo, tuftsIn.length, false);
   tuftsIn.forEach((mm, i) => {
     tufts.setMatrixAt(i, mm);
-    tufts.setColorAt(i, col.set(tuftCols[i]));
+    tufts.setColorAt(i, col.set(pick(grassColors)));
   });
   scene.add(tufts);
 
-  // Rocks and boulders.
+  // Small stones edging both sides of the kora.
   const rockGeo = new Batch();
   rockGeo.add(jitter(new THREE.IcosahedronGeometry(1, 0), 0.22, 5), '#ffffff', { vary: 0.12 });
-  const rg = rockGeo.build().geometry;
-  const rocks: { x: number; z: number; sc: number }[] = [];
-  for (let i = 0; i < 90; i++) {
-    const x = (r() - 0.5) * 2 * WALL_RADIUS;
-    const z = (r() - 0.5) * 2 * WALL_RADIUS;
-    if (!clearInside(x, z)) continue;
-    rocks.push({ x, z, sc: 0.12 + r() * 0.3 });
-  }
-  // Small stones along both edges of the kora.
-  for (let i = 0; i < 240; i++) {
-    const t = (i / 240) * Math.PI * 2 + r() * 0.01;
+  const edging: { x: number; z: number; sc: number }[] = [];
+  const nEdge = 640;
+  for (let i = 0; i < nEdge; i++) {
+    const t = (i / nEdge) * Math.PI * 2 + r() * 0.006;
     const side = i % 2 ? 1 : -1;
     const rad = KORA_RADIUS + side * (KORA_WIDTH / 2 + 0.25 + r() * 0.2);
     const x = Math.cos(t) * rad;
     const z = Math.sin(t) * rad;
-    if (side < 0 && !clearInside(x * 0.97, z * 0.97)) continue;
-    rocks.push({ x, z, sc: 0.1 + r() * 0.12 });
+    if (side < 0 && !clearInside(x * 0.985, z * 0.985, obstacles)) continue;
+    if (side > 0 && Math.abs(Math.sin(2 * t)) < 0.07) continue; // gate approaches
+    edging.push({ x, z, sc: 0.1 + r() * 0.12 });
   }
-  for (let i = 0; i < 260; i++) {
+  const edgeMesh = instanced(rockGeo.build().geometry, edging.length, false);
+  const rockCols = ['#6b72a8', '#7a80b4', '#5d6499', '#8a8fbd'];
+  edging.forEach((k, i) => {
+    edgeMesh.setMatrixAt(i, m.compose(p.set(k.x, k.sc * 0.2, k.z), q.setFromEuler(e.set(r() * 3, r() * 3, r() * 3)), s.set(k.sc * (1 + r() * 0.5), k.sc * (0.5 + r() * 0.4), k.sc)));
+    edgeMesh.setColorAt(i, col.set(rockCols[i % rockCols.length]));
+  });
+  scene.add(edgeMesh);
+
+  // ---- Nature pack (CC0, recolored in Blender).
+  const junipers = ['juniper_1', 'juniper_2', 'juniper_3', 'juniper_4'];
+  const poplars = ['poplar_1', 'poplar_2', 'poplar_3'];
+  const rounds = ['tree_round_1', 'tree_round_2'];
+  const rocks = ['rock_1', 'rock_2', 'rock_3', 'rock_4', 'rock_5', 'rock_6', 'rock_moss_1'];
+  const bushes = ['bush_1', 'bush_2', 'bush_berries'];
+  const ground = ['grass_1', 'grass_2', 'grass_short', 'grass_short', 'plant_1', 'flowers'];
+
+  // Groves outside the wall: poplars along the valley floor, junipers on the slopes.
+  const groves: [number, number, 'poplar' | 'juniper' | 'mixed'][] = [
+    [100, 25, 'poplar'], [96, 120, 'mixed'], [118, 200, 'juniper'], [104, 290, 'poplar'], [150, 330, 'juniper'],
+    [175, 60, 'juniper'], [140, 160, 'mixed'], [112, 245, 'mixed'], [92, 340, 'poplar'], [200, 220, 'juniper'],
+  ];
+  for (const [d, a, kind] of groves) {
+    const cx = Math.cos((a * Math.PI) / 180) * d;
+    const cz = Math.sin((a * Math.PI) / 180) * d;
+    const n = 7 + Math.floor(r() * 8);
+    for (let i = 0; i < n; i++) {
+      const x = cx + (r() - 0.5) * 26;
+      const z = cz + (r() - 0.5) * 26;
+      if (Math.hypot(x, z) < W + 6) continue;
+      const k = kind === 'mixed' ? pick(['poplar', 'juniper', 'round'] as const) : kind;
+      if (k === 'poplar') nature.add(pick(poplars), x, z, 11 + r() * 5, r);
+      else if (k === 'juniper') nature.add(pick(junipers), x, z, 7 + r() * 5, r);
+      else nature.add(pick(rounds), x, z, 7 + r() * 3, r);
+    }
+  }
+  // Lone trees scattered on the slopes.
+  for (let i = 0; i < 40; i++) {
+    const [x, z] = outside(W + 10, W + 170);
+    nature.add(pick([...junipers, ...junipers, ...rounds]), x, z, 6 + r() * 6, r);
+  }
+  // A few trees in the courtyard: poplars and junipers in small clumps.
+  let placed = 0;
+  tries = 0;
+  while (placed < 16 && tries++ < 2000) {
     const t = r() * Math.PI * 2;
-    const d = 52 + Math.pow(r(), 1.3) * 110;
+    const d = 20 + r() * 42;
     const x = Math.cos(t) * d;
     const z = Math.sin(t) * d;
-    rocks.push({ x, z, sc: 0.4 + Math.pow(r(), 2) * (d > 90 ? 5 : 2.5) });
+    if (!clearInside(x, z, obstacles, 2.5)) continue;
+    const poplar = r() < 0.55;
+    const h = poplar ? 10 + r() * 4 : 6 + r() * 3;
+    nature.add(pick(poplar ? poplars : junipers), x, z, h, r);
+    physics.cylinder(new THREE.Vector3(x, 1.5, z), poplar ? 0.35 : 0.5, 3);
+    obstacles.push({ x, z, r: 2 });
+    placed++;
   }
-  const rockMesh = instanced(rg, rocks.length, true);
-  const rockCols = ['#6b72a8', '#7a80b4', '#5d6499', '#8a8fbd'];
-  rocks.forEach((k, i) => {
-    const y = terrainHeight(k.x, k.z) + k.sc * 0.2;
-    rockMesh.setMatrixAt(i, m.compose(p.set(k.x, y, k.z), q.setFromEuler(e.set(r() * 3, r() * 3, r() * 3)), s.set(k.sc * (1 + r() * 0.5), k.sc * (0.5 + r() * 0.4), k.sc)));
-    rockMesh.setColorAt(i, col.set(rockCols[i % rockCols.length]));
-  });
-  scene.add(rockMesh);
 
-  // Trees: poplars in groves (a common sight in Tibetan valleys) and dark round junipers.
-  const trunkB = new Batch();
-  trunkB.add(new THREE.CylinderGeometry(0.09, 0.16, 6.2, 5).translate(0, 3.1, 0), '#7a5a48', { vary: 0.06 });
-  const trunkGeo = trunkB.build().geometry;
-  const crownB = new Batch();
-  const cr = rng(31);
+  // Rocks: small ones in the courtyard, boulders outside.
+  for (let i = 0; i < 30; i++) {
+    const x = (r() - 0.5) * 2 * W;
+    const z = (r() - 0.5) * 2 * W;
+    if (!clearInside(x, z, obstacles, 0.5)) continue;
+    nature.add(pick(rocks), x, z, 0.3 + r() * 0.5, r, 0.4);
+  }
+  for (let i = 0; i < 220; i++) {
+    const [x, z] = outside(W + 5, W + 160, 1.3);
+    const d = Math.hypot(x, z);
+    nature.add(pick(rocks), x, z, 0.5 + Math.pow(r(), 2) * (d > W + 40 ? 6 : 2.5), r, 0.5);
+  }
+
+  // Bushes and low plants.
+  for (let i = 0; i < 26; i++) {
+    const x = (r() - 0.5) * 2 * W;
+    const z = (r() - 0.5) * 2 * W;
+    if (!clearInside(x, z, obstacles, 1)) continue;
+    nature.add(pick(bushes), x, z, 0.9 + r() * 0.6, r);
+  }
+  for (let i = 0; i < 110; i++) {
+    const [x, z] = outside(W + 4, W + 140);
+    nature.add(pick(bushes), x, z, 1.1 + r() * 1.2, r);
+  }
+  for (let i = 0; i < 700; i++) {
+    const x = (r() - 0.5) * 2 * W;
+    const z = (r() - 0.5) * 2 * W;
+    if (!clearInside(x, z, obstacles)) continue;
+    nature.add(pick(ground), x, z, 0.35 + r() * 0.35, r);
+  }
+  for (let i = 0; i < 500; i++) {
+    const [x, z] = outside(W + 3, W + 100);
+    nature.add(pick(ground), x, z, 0.5 + r() * 0.4, r);
+  }
+  // A stump and a couple of logs near the residences' woodpiles.
   for (let i = 0; i < 6; i++) {
-    const y = 4.4 + i * 0.75 + cr() * 0.2;
-    const w = 1.5 - i * 0.16;
-    const g = jitter(new THREE.BoxGeometry(w * (0.9 + cr() * 0.3), 0.32, w * (0.9 + cr() * 0.3)), 0.06, 40 + i);
-    g.rotateY(cr() * 3).rotateZ((cr() - 0.5) * 0.25).translate((cr() - 0.5) * 0.4, y, (cr() - 0.5) * 0.4);
-    crownB.add(g, '#ffffff', { vary: 0.1 });
+    const [x, z] = outside(W + 6, W + 40);
+    nature.add(i % 2 ? 'stump' : 'log', x, z, 0.5, r);
   }
-  crownB.add(jitter(new THREE.BoxGeometry(0.5, 0.6, 0.5), 0.05, 77).translate(0, 8.9, 0), '#ffffff', { vary: 0.1 });
-  const crownGeo = crownB.build().geometry;
-  const bushB = new Batch();
-  bushB.add(jitter(new THREE.IcosahedronGeometry(1, 1), 0.15, 4).scale(1, 0.8, 1).translate(0, 0.6, 0), '#ffffff', { vary: 0.12 });
-  const bushGeo = bushB.build().geometry;
 
-  const trees: { x: number; z: number; sc: number; inside: boolean }[] = [];
-  const groves = [
-    [70, 25], [64, 120], [90, 200], [75, 290], [120, 330], [150, 60], [110, 160],
-  ];
-  for (const [d, deg] of groves) {
-    const cx = Math.cos((deg * Math.PI) / 180) * d;
-    const cz = Math.sin((deg * Math.PI) / 180) * d;
-    const n = 6 + Math.floor(r() * 8);
-    for (let i = 0; i < n; i++) trees.push({ x: cx + (r() - 0.5) * 22, z: cz + (r() - 0.5) * 22, sc: 0.8 + r() * 0.6, inside: false });
-  }
-  // A few inside the walls, in the open courtyard.
-  for (const [x, z] of [[-18, 26], [-24, 16], [22, -22], [-26, -18], [12, -30], [-6, -34]]) trees.push({ x, z, sc: 0.85 + r() * 0.3, inside: true });
-
-  const trunks = instanced(trunkGeo, trees.length, true);
-  const crowns = instanced(crownGeo, trees.length, true);
-  const crownCols = ['#3f9e8a', '#2f8a78', '#46a88f', '#358f7d'];
-  trees.forEach((t, i) => {
-    const y = terrainHeight(t.x, t.z) - 0.1;
-    m.compose(p.set(t.x, y, t.z), q.setFromEuler(e.set(0, r() * 6, 0)), s.set(t.sc, t.sc * (0.9 + r() * 0.3), t.sc));
-    trunks.setMatrixAt(i, m);
-    crowns.setMatrixAt(i, m);
-    crowns.setColorAt(i, col.set(crownCols[Math.floor(r() * crownCols.length)]));
-    trunks.setColorAt(i, col.set('#ffffff'));
-    if (t.inside) physics.cylinder(new THREE.Vector3(t.x, 1.5, t.z), 0.3 * t.sc, 3);
-  });
-  scene.add(trunks, crowns);
-
-  const bushes: THREE.Vector3[] = [];
-  for (let i = 0; i < 70; i++) {
-    const t = r() * Math.PI * 2;
-    const d = 50 + r() * 120;
-    bushes.push(new THREE.Vector3(Math.cos(t) * d, 0, Math.sin(t) * d));
-  }
-  const bushMesh = instanced(bushGeo, bushes.length, true);
-  bushes.forEach((b, i) => {
-    const sc = 0.6 + r() * 1.2;
-    bushMesh.setMatrixAt(i, m.compose(p.set(b.x, terrainHeight(b.x, b.z) - 0.1, b.z), q.setFromEuler(e.set(0, r() * 6, 0)), s.set(sc, sc, sc)));
-    bushMesh.setColorAt(i, col.set(i % 3 ? '#2f8a78' : '#3f9e8a'));
-  });
-  scene.add(bushMesh);
+  nature.build(scene, (n) => n.startsWith('grass') || n === 'plant_1' || n === 'flowers');
 }
 
-// ---------------------------------------------------------------- Architecture
-
-function latheRing(rIn0: number, rOut0: number, rIn1: number, rOut1: number, y0: number, y1: number, segs: number) {
-  const pts = [
-    new THREE.Vector2(rIn0, y0),
-    new THREE.Vector2(rOut0, y0),
-    new THREE.Vector2(rOut1, y1),
-    new THREE.Vector2(rIn1, y1),
-    new THREE.Vector2(rIn0, y0),
-  ];
-  return new THREE.LatheGeometry(pts, segs);
-}
+// ---------------------------------------------------------------- Architecture details shared with the lamp hall
 
 /** Painted beam-ends, a colorful band under Tibetan eaves and door canopies. */
 export function beamEnds(b: Batch, length: number, at: THREE.Vector3, rotY = 0, size = 0.14) {
@@ -366,80 +414,4 @@ export function window_(b: Batch, at: THREE.Vector3, rotY = 0, w = 0.7, h = 0.9)
   const lintel = new THREE.BoxGeometry(w + 0.7, 0.1, 0.18);
   b.add(lintel, COLORS.woodDark, { rotY, at: at.clone().add(new THREE.Vector3(0, h / 2 + 0.2, 0)) });
   shambu(b, w + 0.5, at.clone().add(new THREE.Vector3(0, h / 2 + 0.15, 0).add(new THREE.Vector3(0, 0, 0.06).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY))), rotY);
-}
-
-export function buildWall(scene: THREE.Scene, physics: Physics) {
-  const b = new Batch();
-  const R = WALL_RADIUS;
-  const segs = 128;
-  b.add(jitter(latheRing(R - 1.05, R + 1.1, R - 1.0, R + 1.05, 0, 0.55, segs), new THREE.Vector3(0.04, 0.03, 0.04), 2), COLORS.stone, { vary: 0.08 });
-  b.add(latheRing(R - 0.85, R + 0.9, R - 0.65, R + 0.6, 0.55, 3.25, segs), COLORS.whitewash, { vary: 0.025 });
-  b.add(latheRing(R - 0.7, R + 0.66, R - 0.7, R + 0.66, 3.25, 3.8, segs), COLORS.maroon, { vary: 0.05 });
-  b.add(latheRing(R - 0.85, R + 0.8, R - 0.8, R + 0.75, 3.8, 3.98, segs), '#5a4a3e', { vary: 0.05 });
-  scene.add(b.build());
-  physics.ring(WALL_RADIUS, 2, 4.2, 72);
-
-  // East gate (closed in this slice).
-  const g = new Batch();
-  const gx = WALL_RADIUS;
-  const W = 6.4;
-  const D = 8.5;
-  const H = 6;
-  g.add(taperedBox(W + 0.6, 0.7, D + 0.6, 0.05), COLORS.stone, { at: new THREE.Vector3(gx, 0.35, 0), vary: 0.08 });
-  g.add(taperedBox(W, H - 0.7, D, 0.3), COLORS.whitewash, { at: new THREE.Vector3(gx, 0.7 + (H - 0.7) / 2, 0), vary: 0.02 });
-  g.add(new THREE.BoxGeometry(W - 0.5, 0.75, D - 0.5), COLORS.maroon, { at: new THREE.Vector3(gx, H + 0.37, 0) });
-  // Gold mirror discs on the maroon band.
-  for (let i = -2; i <= 2; i++) g.add(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 8).rotateZ(Math.PI / 2), COLORS.gold, { at: new THREE.Vector3(gx - (W - 0.5) / 2 - 0.02, H + 0.37, i * 1.4) });
-  g.add(new THREE.BoxGeometry(W + 0.2, 0.22, D + 0.2), '#5a4a3e', { at: new THREE.Vector3(gx, H + 0.86, 0) });
-  // Door on the inner (west) face.
-  const fx = gx - W / 2 + 0.25;
-  g.add(new THREE.BoxGeometry(0.2, 3.4, 2.8), COLORS.maroonLight, { at: new THREE.Vector3(fx - 0.05, 1.7 + 0.7, 0), vary: 0.04 });
-  g.add(new THREE.BoxGeometry(0.06, 3.4, 0.08), '#2b1a12', { at: new THREE.Vector3(fx - 0.16, 2.4, 0) });
-  for (let yy = 0; yy < 4; yy++) for (const zz of [-0.9, -0.3, 0.3, 0.9]) g.add(new THREE.IcosahedronGeometry(0.05, 0), COLORS.gold, { at: new THREE.Vector3(fx - 0.17, 1.2 + yy * 0.8, zz) });
-  g.add(new THREE.BoxGeometry(0.4, 3.8, 0.35), COLORS.woodDark, { at: new THREE.Vector3(fx - 0.1, 2.6, -1.6) });
-  g.add(new THREE.BoxGeometry(0.4, 3.8, 0.35), COLORS.woodDark, { at: new THREE.Vector3(fx - 0.1, 2.6, 1.6) });
-  g.add(new THREE.BoxGeometry(0.5, 0.25, 3.9), COLORS.woodDark, { at: new THREE.Vector3(fx - 0.15, 4.5, 0) });
-  beamEnds(g, 3.6, new THREE.Vector3(fx - 0.3, 4.75, 0), Math.PI / 2);
-  g.add(new THREE.BoxGeometry(1.0, 0.18, 4.4), COLORS.woodDark, { at: new THREE.Vector3(fx - 0.4, 4.95, 0) });
-  window_(g, new THREE.Vector3(fx - 0.05, 4.2, -3.1), -Math.PI / 2, 0.5, 0.7);
-  window_(g, new THREE.Vector3(fx - 0.05, 4.2, 3.1), -Math.PI / 2, 0.5, 0.7);
-  scene.add(g.build());
-  physics.box(new THREE.Vector3(gx, 3, 0), new THREE.Vector3(W, 6, D));
-}
-
-/** The central temple (Mount Meru), seen across the courtyard. Built out in milestone 3. */
-export function buildCentralTemple(scene: THREE.Scene, physics: Physics) {
-  const b = new Batch();
-  const gold = new Batch();
-  const tiers = [
-    { w: 18, h: 7.5, y: 0.6 },
-    { w: 12.5, h: 5, y: 8.9 },
-    { w: 8, h: 4, y: 14.7 },
-  ];
-  b.add(taperedBox(20, 0.6, 20, 0.1), COLORS.stone, { at: new THREE.Vector3(0, 0.3, 0), vary: 0.08 });
-  for (const [i, t] of tiers.entries()) {
-    b.add(taperedBox(t.w, t.h, t.w, 0.35), COLORS.whitewash, { at: new THREE.Vector3(0, t.y + t.h / 2, 0), vary: 0.02 });
-    b.add(new THREE.BoxGeometry(t.w - 0.55, 0.8, t.w - 0.55), COLORS.maroon, { at: new THREE.Vector3(0, t.y + t.h + 0.4, 0), vary: 0.05 });
-    b.add(new THREE.BoxGeometry(t.w + 0.3, 0.25, t.w + 0.3), '#5a4a3e', { at: new THREE.Vector3(0, t.y + t.h + 0.92, 0) });
-    // Rows of windows on each face.
-    const n = i === 0 ? 5 : i === 1 ? 3 : 2;
-    for (let side = 0; side < 4; side++) {
-      const rot = (side * Math.PI) / 2;
-      for (let k = 0; k < n; k++) {
-        const off = (k - (n - 1) / 2) * (t.w / (n + 0.5));
-        const v = new THREE.Vector3(off, t.y + t.h * 0.55, t.w / 2 - 0.35 * 0.55 + 0.03).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot);
-        window_(b, v, rot, 0.8, 1.05);
-      }
-    }
-  }
-  // Gold roof with flared eaves on the top tier.
-  const roofPts = [
-    [7.4, 0], [6.6, 0.25], [5.2, 0.8], [3.4, 1.9], [1.4, 3.3], [0.1, 3.9],
-  ].map(([x, y]) => new THREE.Vector2(x, y));
-  gold.add(new THREE.LatheGeometry(roofPts, 4, Math.PI / 4), COLORS.gold, { at: new THREE.Vector3(0, 19.8, 0), vary: 0.06 });
-  gold.add(new THREE.CylinderGeometry(0.2, 0.45, 1.2, 6), COLORS.gold, { at: new THREE.Vector3(0, 24.2, 0) });
-  gold.add(new THREE.IcosahedronGeometry(0.5, 0), COLORS.gold, { at: new THREE.Vector3(0, 25.1, 0) });
-  gold.add(new THREE.ConeGeometry(0.28, 1.1, 6), COLORS.gold, { at: new THREE.Vector3(0, 26, 0) });
-  scene.add(b.build(), gold.build(FLAT_GOLD));
-  physics.box(new THREE.Vector3(0, 4, 0), new THREE.Vector3(20, 8, 20));
 }

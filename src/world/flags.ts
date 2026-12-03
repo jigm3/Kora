@@ -20,7 +20,8 @@ export function buildFlags(scene: THREE.Scene, physics: Physics): FlagSystem {
   const poleMat = new THREE.MeshStandardMaterial({ color: '#6b4a2e', roughness: 0.9, flatShading: true });
   const poleH = 5.2;
   const poles: THREE.Vector3[] = [];
-  for (const a of [-14, 14, 42, 70, 98]) {
+  const angles = [-24, -10, 10, 24, 38, 52, 66, 80, 100, 114];
+  for (const a of angles) {
     const p = onKora(deg(a), WALL_RADIUS - 2.3);
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, poleH, 5), poleMat);
     pole.position.set(p.x, poleH / 2, p.z);
@@ -32,10 +33,14 @@ export function buildFlags(scene: THREE.Scene, physics: Physics): FlagSystem {
 
   const { x: cx, z: cz, width: W, depth: D, height: H } = LAMP_HALL;
   const lines: [THREE.Vector3, THREE.Vector3][] = [];
-  for (let i = 0; i < poles.length - 1; i++) lines.push([poles[i], poles[i + 1]]);
+  // String flags between neighbouring poles, except across a gate (at a multiple of 90 degrees).
+  for (let i = 0; i < poles.length - 1; i++) {
+    if (Math.floor(angles[i] / 90) !== Math.floor(angles[i + 1] / 90)) continue;
+    lines.push([poles[i], poles[i + 1]]);
+  }
   const roofL = new THREE.Vector3(cx - W / 2, H + 1.2, cz + D / 2);
   const roofR = new THREE.Vector3(cx + W / 2, H + 1.2, cz + D / 2);
-  lines.push([roofR, poles[3]], [roofL, poles[4]], [roofL, roofR]);
+  lines.push([roofR, poles[angles.indexOf(80)]], [roofL, poles[angles.indexOf(100)]], [roofL, roofR]);
 
   const flagW = 0.34;
   const flagH = 0.42;

@@ -26,7 +26,7 @@ export class Player {
     );
     this.collider = physics.world.createCollider(R.ColliderDesc.capsule(HALF, RADIUS), this.body);
     this.controller = physics.world.createCharacterController(0.02);
-    this.controller.enableAutostep(0.35, 0.2, false);
+    this.controller.enableAutostep(0.5, 0.2, false);
     this.controller.enableSnapToGround(0.3);
     this.controller.setMaxSlopeClimbAngle((45 * Math.PI) / 180);
     this.controller.setApplyImpulsesToDynamicBodies(false);
